@@ -51,6 +51,31 @@ Cada instalación:
 
 Repite la sección 3, pasos 1 a 3, con el mismo IPA. No hace falta recompilar. Los datos se conservan.
 
-## Widget (Fase 2)
+## Widget
 
-No se incluye todavía. La cuenta gratuita no concede App Groups a través de Sideloadly, así que el widget no puede leer los datos de la app. Diseño previsto: widget SwiftUI nativo que descarga la agenda de riegos desde un Gist de GitHub que la app actualiza. Se construye cuando la Fase 1 funcione en tu iPhone.
+La cuenta gratuita no concede App Groups, así que el widget no puede leer los datos de la app. Solución: la app publica la agenda en un Gist de GitHub y el widget la descarga de ahí. Los días restantes se recalculan en el widget, así que se mantiene correcto aunque no abras la app. El clima y los riegos se actualizan al abrir la app.
+
+### A. Gist y token (una vez)
+
+1. github.com > Gists (gist.github.com) > nombre de archivo `agenda.json`, contenido `{"plantas":[]}` > "Create public gist".
+2. Copia el ID del Gist: son los caracteres finales de la URL (`gist.github.com/TU_USUARIO/ID`).
+3. github.com > Settings > Developer settings > Personal access tokens > Tokens (classic) > Generate new token (classic). Marca solo el permiso `gist`. Caducidad: sin caducidad. Copia el token (`ghp_...`).
+4. URL del widget: `https://gist.githubusercontent.com/TU_USUARIO/ID/raw/agenda.json`
+5. En el repositorio: Settings > Secrets and variables > Actions > pestaña Variables > New repository variable. Nombre `GIST_RAW_URL`, valor la URL del paso 4.
+
+El token solo se escribe en la app, nunca en el repositorio.
+
+### B. Recompilar e instalar
+
+1. Sube los archivos nuevos al repositorio (descomprime el zip nuevo sobre la carpeta del repositorio; GitHub Desktop > Commit > Push origin).
+2. Actions > "Compilar iOS" > Run workflow. En el paso "Activar el widget" debe aparecer "URL del widget configurada".
+3. Descarga el IPA y reinstala con Sideloadly sobre la app existente (conserva los datos).
+4. En la app: pestaña "Widget" > pega ID del Gist y token > "Guardar y publicar". Debe salir "Publicado HH:MM".
+5. iPhone: mantén pulsada la pantalla de inicio > + > Plantas > elige tamaño > Añadir.
+
+### Límites del widget
+
+- La extensión del widget consume un App ID extra: cada firma gasta 2 de los 10 semanales.
+- iOS decide cuándo refresca el widget (aprox. cada pocas horas). No es instantáneo.
+- El Gist es público: contiene solo nombres de planta y fechas de riego.
+- Código del widget no probado en un Mac. Si la compilación falla en el widget, pega las últimas líneas del paso en rojo.

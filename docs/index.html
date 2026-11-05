@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plantas</title>
+<meta name="theme-color" content="#F2F4EF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1310" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Plantas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" href="icono-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section id="v-cuarto" class="vista">
+    <canvas id="escena"></canvas>
+    <p id="pista" class="pista">Arrastra para girar · toca una planta</p>
+    <div id="tarjeta" class="tarjeta-cuarto" hidden></div>
+  </section>
+  <section id="v-riegos" class="vista scroll" hidden></section>
+  <section id="v-ajustes" class="vista scroll" hidden></section>
+  <section id="v-ficha" class="vista scroll" hidden></section>
+</main>
+<nav id="barra">
+  <button data-vista="cuarto" class="activa">Cuarto</button>
+  <button data-vista="riegos">Riegos</button>
+  <button data-vista="ajustes">Avisos</button>
+</nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="escena.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

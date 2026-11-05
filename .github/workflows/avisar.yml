@@ -1,0 +1,36 @@
+name: Avisar riegos
+
+# Envía la notificación push del riego. Cron en UTC: se ejecuta varias veces y el script
+# solo avisa a partir de las 10:00 (hora de Madrid) y una vez al día.
+on:
+  schedule:
+    - cron: "15 8,9,10,11 * * *"
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Enviar ahora, ignorando la hora y el aviso ya enviado hoy"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar web-push
+        run: npm install --no-save --no-package-lock web-push
+      - name: Enviar aviso
+        run: node scripts/avisar.js
+        env:
+          GIST_ID: ${{ secrets.GIST_ID }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          FORZAR: ${{ inputs.forzar }}

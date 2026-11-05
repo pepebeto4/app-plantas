@@ -6,6 +6,7 @@
   "use strict";
   var enviar = function (msg) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+    else window.dispatchEvent(new CustomEvent("escena", { detail: msg }));
   };
 
   var canvas = document.getElementById("escena");
@@ -386,7 +387,7 @@
     ringMat.color.set(t.acento);
     hemi.intensity = t.oscuro ? 0.6 : 0.75;
     sun.intensity = t.oscuro ? 0.6 : 0.75;
-    document.body.style.background = t.fondo;
+    if (window.ReactNativeWebView) document.body.style.background = t.fondo;
     if (!built) {
       construirCuarto(d.cuarto);
       construirPlantas(d.plantas, d.cuarto.h);

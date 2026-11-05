@@ -13,7 +13,15 @@ App de riego con clima de Bormujos (Open-Meteo) y luz calculada por planta.
 
 ## App nativa (sin Expo Go)
 
-Ver `COMPILAR-IPHONE.md`. Compilación gratuita con GitHub Actions (`.github/workflows/compilar-ios.yml`) e instalación con Sideloadly.
+Ver `COMPILAR-IPHONE.md` (incluye el widget). Compilación gratuita con GitHub Actions (`.github/workflows/compilar-ios.yml`) e instalación con Sideloadly.
+
+## Versión web
+
+Ver `PUBLICAR-WEB.md`. Está en `docs/` y se publica con GitHub Pages.
+
+## Notificaciones push
+
+Ver `NOTIFICACIONES.md`.
 
 ## Estructura
 

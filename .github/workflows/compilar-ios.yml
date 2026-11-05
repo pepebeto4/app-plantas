@@ -38,7 +38,22 @@ jobs:
           npx expo install react react-native expo-status-bar expo-notifications @react-native-async-storage/async-storage react-native-safe-area-context react-native-webview
           npx expo install typescript @types/react -- --save-dev
           npm install three@0.128.0
+          npm install @bacons/apple-targets
           node scripts/generar-escena.js
+
+      - name: Activar el widget
+        env:
+          GIST_RAW_URL: ${{ vars.GIST_RAW_URL }}
+        run: |
+          # Registra el plugin del widget solo en la compilación (Expo Go no lo necesita)
+          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('app.json','utf8'));c.expo.plugins=[...(c.expo.plugins||[]),'@bacons/apple-targets'];fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
+          if [ -n "$GIST_RAW_URL" ]; then
+            sed -i '' "s|REEMPLAZAR_URL|$GIST_RAW_URL|" targets/widget/Config.swift
+            echo "URL del widget configurada"
+          else
+            echo "AVISO: falta la variable GIST_RAW_URL; el widget mostrará 'Falta configurar la URL'"
+          fi
+          cat targets/widget/Config.swift
 
       - name: Generar el proyecto de iOS
         run: npx expo prebuild --platform ios --clean

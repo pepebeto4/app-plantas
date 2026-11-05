@@ -1,5 +1,5 @@
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { calcularEstados } from "./src/calculo";
@@ -7,7 +7,15 @@ import type { Plant } from "./src/core/types";
 import { cargarPlantas, deshacerUltimoRiego, guardarPlantas, registrarRiego } from "./src/data/almacen";
 import { reprogramarAvisos } from "./src/data/avisos";
 import { climaActual, type EstadoClima } from "./src/data/clima";
+import {
+  cargarAjustesWidget,
+  guardarAjustesWidget,
+  plantasAgenda,
+  publicarAgenda,
+  type AjustesWidget,
+} from "./src/data/widget";
 import { isoLocal } from "./src/fechas";
+import { Ajustes } from "./src/ui/Ajustes";
 import { Cuarto } from "./src/ui/Cuarto";
 import { Ficha } from "./src/ui/Ficha";
 import { Lista } from "./src/ui/Lista";
@@ -19,9 +27,12 @@ export default function App() {
   const [clima, setClima] = useState<EstadoClima | null>(null);
   const [cargando, setCargando] = useState(true);
   const [abierta, setAbierta] = useState<string | null>(null);
-  const [pestana, setPestana] = useState<"cuarto" | "riegos">("cuarto");
+  const [pestana, setPestana] = useState<"cuarto" | "riegos" | "ajustes">("cuarto");
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [dia, setDia] = useState(isoLocal());
+  const [ajustesWidget, setAjustesWidget] = useState<AjustesWidget | null>(null);
+  const [estadoWidget, setEstadoWidget] = useState<string | null>(null);
+  const ultimaAgenda = useRef<string | null>(null);
 
   const refrescarClima = useCallback(async (forzar: boolean) => {
     setCargando(true);
@@ -31,6 +42,7 @@ export default function App() {
 
   useEffect(() => {
     cargarPlantas().then(setPlantas);
+    cargarAjustesWidget().then(setAjustesWidget);
     refrescarClima(false);
     // Al volver a la app: recalcular el día y refrescar el clima si está viejo
     const sub = AppState.addEventListener("change", (estado) => {
@@ -52,6 +64,26 @@ export default function App() {
   useEffect(() => {
     if (plantas) reprogramarAvisos(estados);
   }, [estados, plantas]);
+
+  // Publica la agenda para el widget cuando cambia (y al guardar los ajustes)
+  useEffect(() => {
+    if (!plantas || !ajustesWidget) return;
+    const agenda = plantasAgenda(estados);
+    const clave = JSON.stringify([ajustesWidget.gistId, agenda]);
+    if (clave === ultimaAgenda.current) return;
+    ultimaAgenda.current = clave;
+    publicarAgenda(ajustesWidget, agenda).then((r) => {
+      setEstadoWidget(r.mensaje);
+      if (!r.ok) ultimaAgenda.current = null;
+    });
+  }, [estados, plantas, ajustesWidget]);
+
+  const guardarAjustes = (a: AjustesWidget | null) => {
+    guardarAjustesWidget(a);
+    ultimaAgenda.current = null;
+    setEstadoWidget(a ? "Publicando..." : "Widget desactivado");
+    setAjustesWidget(a);
+  };
 
   const actualizar = useCallback((cambio: (p: Plant[]) => Plant[]) => {
     setPlantas((prev) => {
@@ -80,16 +112,18 @@ export default function App() {
           />
         ) : (
           <>
-            {/* El cuarto se mantiene montado para no recargar la escena 3D al cambiar de pestaña */}
-            <View style={{ flex: 1, display: pestana === "cuarto" ? "flex" : "none" }}>
-              <Cuarto
-                estados={estados}
-                seleccion={seleccion}
-                onSeleccionar={setSeleccion}
-                onRegar={regarHoy}
-                onAbrirFicha={setAbierta}
-              />
-            </View>
+            {/* El cuarto se vuelve a crear al volver a la pestaña: un WebView oculto pierde el contexto WebGL en iOS */}
+            {pestana === "cuarto" && (
+              <View style={{ flex: 1 }}>
+                <Cuarto
+                  estados={estados}
+                  seleccion={seleccion}
+                  onSeleccionar={setSeleccion}
+                  onRegar={regarHoy}
+                  onAbrirFicha={setAbierta}
+                />
+              </View>
+            )}
             {pestana === "riegos" && (
               <Lista
                 estados={estados}
@@ -100,10 +134,14 @@ export default function App() {
                 onRegar={regarHoy}
               />
             )}
+            {pestana === "ajustes" && (
+              <Ajustes ajustes={ajustesWidget} estado={estadoWidget} onGuardar={guardarAjustes} />
+            )}
             <View style={[barra.contenedor, { borderTopColor: t.linea, backgroundColor: t.fondo }]}>
               {([
                 ["cuarto", "Cuarto"],
                 ["riegos", pendientes ? `Riegos · ${pendientes}` : "Riegos"],
+                ["ajustes", "Widget"],
               ] as const).map(([id, texto]) => (
                 <Pressable
                   key={id}
