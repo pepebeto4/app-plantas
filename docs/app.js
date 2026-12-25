@@ -289,10 +289,10 @@ function pintarFicha() {
     <div class="seccion"><h2>Registrar riego</h2><div class="opciones">${opciones}</div>
       ${historial.length ? `<button class="enlace" data-act="deshacer" data-id="${esc(planta.id)}">Deshacer último riego (${fechaLegible(historial[0])})</button>` : ""}</div>
     <div class="seccion"><h2>Cómo se calcula el intervalo</h2>
-      ${dato("Base de la especie en esta época", `${num(riego.base)} días`)}
+      ${riego.fijo ? `<p class="tenue">Intervalo fijado a mano: no depende de la época, el clima ni la luz.</p>` : `${dato("Base de la especie en esta época", `${num(riego.base)} días`)}
       ${dato("Clima de los últimos días", `× ${num(riego.fClima, 2)}`)}
       ${dato("Luz que recibe", `× ${num(riego.fLuz, 2)}`)}
-      ${dato("Tamaño de maceta", `× ${num(riego.fMaceta, 2)}`)}
+      ${dato("Tamaño de maceta", `× ${num(riego.fMaceta, 2)}`)}`}
       ${dato("Intervalo", `${num(riego.intervaloDias)} días`, true)}
       <p class="tenue">Señal de sed: ${esc(especie["señalSed"])}. Comprueba el sustrato antes de regar.</p></div>
     <div class="seccion"><h2>Luz hoy</h2>

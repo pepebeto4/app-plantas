@@ -19,6 +19,7 @@ export interface Species {
   // Intervalo base de riego en días, interior, en las condiciones de referencia
   intervaloVerano: number; // jun-ago
   intervaloInvierno: number; // dic-feb
+  intervaloFijo?: number; // si existe, ignora estación, clima y luz: riego cada N días
   // Luz diaria integrada recomendada (DLI, mol/m²/día). Rangos orientativos de horticultura.
   dliMin: number;
   dliIdeal: number;

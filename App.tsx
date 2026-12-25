@@ -1,25 +1,18 @@
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { calcularEstados } from "./src/calculo";
 import type { Plant } from "./src/core/types";
 import { cargarPlantas, deshacerUltimoRiego, guardarPlantas, registrarRiego } from "./src/data/almacen";
 import { reprogramarAvisos } from "./src/data/avisos";
 import { climaActual, type EstadoClima } from "./src/data/clima";
-import {
-  cargarAjustesWidget,
-  guardarAjustesWidget,
-  plantasAgenda,
-  publicarAgenda,
-  type AjustesWidget,
-} from "./src/data/widget";
 import { isoLocal } from "./src/fechas";
-import { Ajustes } from "./src/ui/Ajustes";
 import { Cuarto } from "./src/ui/Cuarto";
 import { Ficha } from "./src/ui/Ficha";
 import { Lista } from "./src/ui/Lista";
 import { useTema } from "./src/ui/tema";
+import { actualizarWidget } from "./src/widget/tarea";
 
 export default function App() {
   const t = useTema();
@@ -27,12 +20,9 @@ export default function App() {
   const [clima, setClima] = useState<EstadoClima | null>(null);
   const [cargando, setCargando] = useState(true);
   const [abierta, setAbierta] = useState<string | null>(null);
-  const [pestana, setPestana] = useState<"cuarto" | "riegos" | "ajustes">("cuarto");
+  const [pestana, setPestana] = useState<"cuarto" | "riegos">("cuarto");
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [dia, setDia] = useState(isoLocal());
-  const [ajustesWidget, setAjustesWidget] = useState<AjustesWidget | null>(null);
-  const [estadoWidget, setEstadoWidget] = useState<string | null>(null);
-  const ultimaAgenda = useRef<string | null>(null);
 
   const refrescarClima = useCallback(async (forzar: boolean) => {
     setCargando(true);
@@ -42,11 +32,12 @@ export default function App() {
 
   useEffect(() => {
     cargarPlantas().then(setPlantas);
-    cargarAjustesWidget().then(setAjustesWidget);
     refrescarClima(false);
     // Al volver a la app: recalcular el día y refrescar el clima si está viejo
     const sub = AppState.addEventListener("change", (estado) => {
       if (estado === "active") {
+        // El widget puede haber registrado un riego mientras la app estaba en segundo plano
+        cargarPlantas().then(setPlantas);
         setDia(isoLocal());
         refrescarClima(false);
       }
@@ -65,25 +56,10 @@ export default function App() {
     if (plantas) reprogramarAvisos(estados);
   }, [estados, plantas]);
 
-  // Publica la agenda para el widget cuando cambia (y al guardar los ajustes)
+  // Mantiene el widget de la pantalla de inicio al día
   useEffect(() => {
-    if (!plantas || !ajustesWidget) return;
-    const agenda = plantasAgenda(estados);
-    const clave = JSON.stringify([ajustesWidget.gistId, agenda]);
-    if (clave === ultimaAgenda.current) return;
-    ultimaAgenda.current = clave;
-    publicarAgenda(ajustesWidget, agenda).then((r) => {
-      setEstadoWidget(r.mensaje);
-      if (!r.ok) ultimaAgenda.current = null;
-    });
-  }, [estados, plantas, ajustesWidget]);
-
-  const guardarAjustes = (a: AjustesWidget | null) => {
-    guardarAjustesWidget(a);
-    ultimaAgenda.current = null;
-    setEstadoWidget(a ? "Publicando..." : "Widget desactivado");
-    setAjustesWidget(a);
-  };
+    if (plantas && Platform.OS === "android") actualizarWidget(estados);
+  }, [estados, plantas]);
 
   const actualizar = useCallback((cambio: (p: Plant[]) => Plant[]) => {
     setPlantas((prev) => {
@@ -134,14 +110,10 @@ export default function App() {
                 onRegar={regarHoy}
               />
             )}
-            {pestana === "ajustes" && (
-              <Ajustes ajustes={ajustesWidget} estado={estadoWidget} onGuardar={guardarAjustes} />
-            )}
             <View style={[barra.contenedor, { borderTopColor: t.linea, backgroundColor: t.fondo }]}>
               {([
                 ["cuarto", "Cuarto"],
                 ["riegos", pendientes ? `Riegos · ${pendientes}` : "Riegos"],
-                ["ajustes", "Widget"],
               ] as const).map(([id, texto]) => (
                 <Pressable
                   key={id}

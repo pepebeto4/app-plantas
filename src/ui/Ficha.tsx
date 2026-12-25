@@ -80,10 +80,16 @@ export function Ficha({ e, onVolver, onRegar, onDeshacer }: Props) {
       </Seccion>
 
       <Seccion t={t} titulo="Cómo se calcula el intervalo">
-        <Fila t={t} etiqueta="Base de la especie en esta época" valor={`${num(riego.base)} días`} />
-        <Fila t={t} etiqueta="Clima de los últimos días" valor={`× ${num(riego.fClima, 2)}`} />
-        <Fila t={t} etiqueta="Luz que recibe" valor={`× ${num(riego.fLuz, 2)}`} />
-        <Fila t={t} etiqueta="Tamaño de maceta" valor={`× ${num(riego.fMaceta, 2)}`} />
+        {riego.fijo ? (
+          <Text style={s.nota}>Intervalo fijado a mano: no depende de la época, el clima ni la luz.</Text>
+        ) : (
+          <>
+            <Fila t={t} etiqueta="Base de la especie en esta época" valor={`${num(riego.base)} días`} />
+            <Fila t={t} etiqueta="Clima de los últimos días" valor={`× ${num(riego.fClima, 2)}`} />
+            <Fila t={t} etiqueta="Luz que recibe" valor={`× ${num(riego.fLuz, 2)}`} />
+            <Fila t={t} etiqueta="Tamaño de maceta" valor={`× ${num(riego.fMaceta, 2)}`} />
+          </>
+        )}
         <View style={s.separador} />
         <Fila t={t} etiqueta="Intervalo" valor={`${num(riego.intervaloDias)} días`} fuerte />
         <Text style={s.nota}>Señal de sed: {especie.señalSed}. Comprueba el sustrato antes de regar.</Text>

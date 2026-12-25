@@ -18,6 +18,11 @@ let permisoPedido: boolean | null = null;
 
 async function tienePermiso(): Promise<boolean> {
   if (permisoPedido !== null) return permisoPedido;
+  // Android 8+ exige un canal; Android 13+ pide el permiso al crearlo/solicitarlo
+  await Notifications.setNotificationChannelAsync("riegos", {
+    name: "Riegos",
+    importance: Notifications.AndroidImportance.HIGH,
+  });
   const actual = await Notifications.getPermissionsAsync();
   if (actual.granted) return (permisoPedido = true);
   const pedido = await Notifications.requestPermissionsAsync({
@@ -57,7 +62,7 @@ export async function reprogramarAvisos(estados: EstadoPlanta[]): Promise<number
           title: nombres.length === 1 ? `Toca regar: ${nombres[0]}` : `Toca regar ${nombres.length} plantas`,
           body: nombres.join(", "),
         },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fechaAviso(dia) },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fechaAviso(dia), channelId: "riegos" },
       });
       n++;
     }

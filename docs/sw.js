@@ -1,5 +1,5 @@
 // Service worker: red primero, copia guardada si no hay conexión (así la app sigue abriendo sin red).
-const CACHE = "plantas-v2";
+const CACHE = "plantas-v3";
 const BASE = [
   "./", "index.html", "style.css", "app.js", "escena.js", "manifest.webmanifest", "icono-180.png",
   "lib/calculo.js", "lib/fechas.js", "lib/core/datos-iniciales.js", "lib/core/light.js", "lib/core/solar.js",

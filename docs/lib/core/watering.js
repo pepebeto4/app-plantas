@@ -26,9 +26,9 @@ export function estadoRiego(p, sp, hoy, clima, ratioLuz) {
     const fClima = factorClima(clima);
     const fLuz = factorLuz(ratioLuz);
     const fMaceta = FACTOR_MACETA[p.maceta ?? "mediana"];
-    const intervalo = base * fClima * fLuz * fMaceta;
+    const intervalo = sp.intervaloFijo ?? base * fClima * fLuz * fMaceta;
     const intervaloDias = Math.round(intervalo * 10) / 10;
-    const comun = { base, fClima, fLuz, fMaceta, intervaloDias };
+    const comun = { base, fClima, fLuz, fMaceta, intervaloDias, fijo: sp.intervaloFijo !== undefined };
     if (!p.ultimoRiego)
         return { ...comun, proximoRiego: null, diasRestantes: null, estado: "sin_datos" };
     const ultimo = Date.parse(p.ultimoRiego + "T00:00:00Z");

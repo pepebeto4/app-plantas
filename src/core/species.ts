@@ -7,6 +7,7 @@ export const SPECIES: Record<SpeciesId, Species> = {
     nombre: "Espatifilo",
     intervaloVerano: 5,
     intervaloInvierno: 9,
+    intervaloFijo: 6,
     dliMin: 2,
     dliIdeal: 5,
     toleranciaSequia: 0.2,
