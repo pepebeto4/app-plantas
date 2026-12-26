@@ -8,7 +8,7 @@ const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 export type Seleccion =
   | { tipo: "ahora"; id: string; nombre: string; detalle: string; masPendientes: number; dias: number; fraccion: number }
   | { tipo: "proxima"; id: string; nombre: string; detalle: string; dias: number; fraccion: number }
-  | { tipo: "contento"; frase: string }
+  | { tipo: "contento"; frase: string; id: string; nombre: string; dias: number }
   | { tipo: "vacio"; nombre: string; detalle: string };
 
 // Muestra una planta solo si toca hoy, va atrasada o faltan 1 o 2 días (la más urgente).
@@ -45,7 +45,7 @@ export function seleccionar(estados: EstadoPlanta[], hoy: string = isoLocal()): 
         fraccion: Math.min(1, Math.max(0.1, 1 - dias / Math.max(1, e.riego.intervaloDias))),
       };
     }
-    return { tipo: "contento", frase: fraseDelDia(hoy) };
+    return { tipo: "contento", frase: fraseDelDia(hoy), id: e.planta.id, nombre: e.planta.nombre, dias };
   }
   return { tipo: "vacio", nombre: "Sin fechas", detalle: "Abre la app y anota el último riego de cada planta" };
 }

@@ -1,128 +1,147 @@
-import { FlexWidget, OverlapWidget, SvgWidget, TextWidget } from "react-native-android-widget";
+import { FlexWidget, ImageWidget, OverlapWidget, TextWidget } from "react-native-android-widget";
+import { FONDOS, type Fondo } from "./fondos";
+import { FRASES_PLANTA } from "./frasesPlanta";
 import type { Paleta } from "./paletas";
-import { RATIO_PLANTA, SVG_PLANTA } from "./plantasSvg";
-import { ilustracionDe } from "./resumen";
 import type { Seleccion } from "./seleccion";
-import { ajustarTexto, disenoFrase, INTERIOR } from "./texto";
+import { ajustarTexto } from "./texto";
 
+// Widget "Hoja" 2×2: fondo con degradado y la hoja de la planta (PNG sin texto) y el texto encima.
+// Diseño de referencia: lienzo de 340 px; aquí 1 px de diseño = ESCALA dp.
 type Color = `#${string}`;
 const col = (c: string) => c as Color;
+const ESCALA = 0.52;
+const dp = (px: number) => Math.round(px * ESCALA * 10) / 10;
 
-const ANCHO_BARRA = 64;
-const ALTO_FILA_INFERIOR = 44;
-const ANCHO_BOTON = 66;
-const ANCHO_PLANTA_ESTADO = 80;
+const RADIO = 28;
+const MARGEN_X = dp(22);
+const ANCHO_TEXTO = 150; // dp útiles para texto
+const TAMANO_IMAGEN = 360;
 
-function etiquetaDias(dias: number): string {
-  if (dias < 0) return dias === -1 ? "día de retraso" : "días de retraso";
-  if (dias === 0) return "toca regar";
-  return dias === 1 ? "día para regar" : "días para regar";
+// Una de las dos paletas de cada estado, fija durante el día y distinta según la planta.
+function elegir(opciones: Fondo[], dia: number, id: string): Fondo {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return opciones[(dia + h) % opciones.length];
 }
 
-function Barra({ p, fraccion, color }: { p: Paleta; fraccion: number; color: string }) {
+function Marco({ fondo, children }: { fondo: Fondo; children: React.ReactNode }) {
   return (
-    <FlexWidget style={{ width: ANCHO_BARRA, height: 6, borderRadius: 3, backgroundColor: col(p.pista) }}>
-      <FlexWidget style={{ width: Math.max(4, Math.round(ANCHO_BARRA * fraccion)), height: 6, borderRadius: 3, backgroundColor: col(color) }} />
-    </FlexWidget>
-  );
-}
-
-// Dibujo de la planta a un ancho dado; el alto sale de su proporción real.
-function Planta({ clave, ancho, altoMax }: { clave: string; ancho: number; altoMax?: number }) {
-  const k = SVG_PLANTA[clave] ? clave : "espatifilo";
-  const ratio = RATIO_PLANTA[k];
-  const w = altoMax ? Math.min(ancho, Math.floor(altoMax / ratio)) : ancho;
-  return <SvgWidget svg={SVG_PLANTA[k]} style={{ width: w, height: Math.round(w * ratio) }} />;
-}
-
-function Marco({ p, children, direccion = "column" }: { p: Paleta; children: React.ReactNode; direccion?: "row" | "column" }) {
-  return (
-    <FlexWidget
-      clickAction="OPEN_APP"
-      style={{
-        width: "match_parent",
-        height: "match_parent",
-        flexDirection: direccion,
-        padding: 14,
-        borderRadius: 28,
-        backgroundGradient: { from: col(p.fondo1), to: col(p.fondo2), orientation: "TL_BR" },
-      }}
-    >
-      {children}
-    </FlexWidget>
-  );
-}
-
-// Planta que toca (hoy, atrasada o faltan 1-2 días): número y barra arriba, planta a la derecha,
-// nombre y botón en una fila inferior a todo el ancho.
-function Estado({ sel, p }: { sel: Extract<Seleccion, { tipo: "ahora" | "proxima" }>; p: Paleta }) {
-  const color = sel.tipo === "ahora" ? p.rojo : p.amarillo;
-  const clave = ilustracionDe(sel.id, sel.nombre);
-  const anchoNombre = INTERIOR.ancho - ANCHO_BOTON - 8;
-  const nombre = ajustarTexto(sel.nombre, anchoNombre, ALTO_FILA_INFERIOR, 14, 10);
-  const extra = sel.tipo === "ahora" && sel.masPendientes > 0 && nombre.lineas === 1 ? `+${sel.masPendientes} más` : null;
-  const altoFilaSuperior = INTERIOR.alto - ALTO_FILA_INFERIOR - 6;
-  return (
-    <Marco p={p}>
-      <FlexWidget style={{ flex: 1, width: "match_parent", flexDirection: "row", justifyContent: "space-between" }}>
-        <FlexWidget style={{ flexDirection: "column" }}>
-          <TextWidget
-            text={sel.dias === 0 ? "Hoy" : String(Math.abs(sel.dias))}
-            style={{ fontSize: sel.dias === 0 ? 32 : 40, fontWeight: "bold", color: col(color) }}
-          />
-          <TextWidget text={etiquetaDias(sel.dias)} maxLines={2} style={{ fontSize: 11, color: col(p.etiqueta) }} />
-          <FlexWidget style={{ height: 6 }} />
-          <Barra p={p} fraccion={sel.fraccion} color={color} />
-        </FlexWidget>
-        <FlexWidget style={{ height: "match_parent", justifyContent: "flex-end", alignItems: "flex-end" }}>
-          <Planta clave={clave} ancho={ANCHO_PLANTA_ESTADO} altoMax={altoFilaSuperior} />
-        </FlexWidget>
-      </FlexWidget>
-      <FlexWidget style={{ width: "match_parent", height: ALTO_FILA_INFERIOR, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <FlexWidget style={{ flexDirection: "column", width: anchoNombre }}>
-          <TextWidget text={sel.nombre} maxLines={2} style={{ fontSize: nombre.fuente, fontWeight: "bold", color: col(p.nombrePlanta) }} />
-          {extra && <TextWidget text={extra} maxLines={1} style={{ fontSize: 10, color: col(p.secundario) }} />}
-        </FlexWidget>
-        <FlexWidget
-          clickAction="REGAR"
-          clickActionData={{ id: sel.id }}
-          style={{ width: ANCHO_BOTON, height: 30, alignItems: "center", justifyContent: "center", borderRadius: 15, backgroundColor: col(p.botonFondo) }}
-        >
-          <TextWidget
-            text="Regada"
-            clickAction="REGAR"
-            clickActionData={{ id: sel.id }}
-            style={{ fontSize: 13, fontWeight: "bold", color: col(p.botonTexto) }}
-          />
-        </FlexWidget>
-      </FlexWidget>
-    </Marco>
-  );
-}
-
-// Frase del día (o aviso sin fechas): planta grande detrás, abajo a la derecha, y el texto encima
-// con el tamaño más grande que cabe sin partir palabras.
-function Frase({ texto, detalle, clave, p }: { texto: string; detalle?: string; clave: string; p: Paleta }) {
-  const d = disenoFrase(texto);
-  return (
-    <Marco p={p}>
-      <OverlapWidget style={{ width: "match_parent", height: "match_parent" }}>
-        <FlexWidget style={{ width: "match_parent", height: "match_parent", justifyContent: "flex-end", alignItems: "flex-end" }}>
-          <Planta clave={clave} ancho={d.anchoPlanta} altoMax={INTERIOR.alto - 8} />
-        </FlexWidget>
-        <FlexWidget style={{ width: d.anchoTexto, height: "match_parent", flexDirection: "column" }}>
-          <TextWidget text="TUS PLANTAS" maxLines={1} style={{ fontSize: 10, fontWeight: "bold", letterSpacing: 1, color: col(p.etiqueta) }} />
-          <TextWidget text={texto} maxLines={8} style={{ fontSize: d.ajuste.fuente, fontWeight: "bold", color: col(p.nombrePlanta) }} />
-          {detalle && <TextWidget text={detalle} maxLines={3} style={{ fontSize: 11, color: col(p.secundario) }} />}
-        </FlexWidget>
+    <FlexWidget clickAction="OPEN_APP" style={{ width: "match_parent", height: "match_parent", borderRadius: RADIO }}>
+      <OverlapWidget style={{ width: "match_parent", height: "match_parent", borderRadius: RADIO, overflow: "hidden" }}>
+        <ImageWidget
+          image={fondo.archivo as never}
+          imageWidth={TAMANO_IMAGEN}
+          imageHeight={TAMANO_IMAGEN}
+          radius={RADIO}
+          resizeMode="cover"
+          style={{ width: "match_parent", height: "match_parent" }}
+        />
+        {children}
       </OverlapWidget>
+    </FlexWidget>
+  );
+}
+
+function cifraYUnidad(dias: number): { cifra: string; unidad: string } {
+  if (dias === 0) return { cifra: "HOY", unidad: "toca regar" };
+  if (dias < 0) return { cifra: `−${-dias}`, unidad: dias === -1 ? "día tarde" : "días tarde" };
+  return { cifra: String(dias), unidad: dias === 1 ? "día queda" : "días quedan" };
+}
+
+function Sed({ id, nombre, dias, fondo }: { id: string; nombre: string; dias: number; fondo: Fondo }) {
+  const { cifra, unidad } = cifraYUnidad(dias);
+  const nom = ajustarTexto(nombre, ANCHO_TEXTO - 8, dp(34) * 2.4, 17.5, 12);
+  return (
+    <Marco fondo={fondo}>
+      <FlexWidget
+        style={{
+          width: "match_parent",
+          height: "match_parent",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          paddingLeft: MARGEN_X,
+          paddingRight: dp(20),
+          paddingTop: dp(14),
+          paddingBottom: dp(20),
+        }}
+      >
+        <FlexWidget style={{ flexDirection: "column" }}>
+          <TextWidget text={cifra} maxLines={1} style={{ fontSize: cifra === "HOY" ? 38 : 56, fontWeight: "bold", color: col(fondo.texto) }} />
+          <TextWidget text={unidad} maxLines={1} style={{ fontSize: 13, fontWeight: "bold", color: col(fondo.texto) }} />
+        </FlexWidget>
+        <FlexWidget style={{ flexDirection: "column" }}>
+          <TextWidget text={nombre} maxLines={2} style={{ fontSize: nom.fuente, fontWeight: "bold", color: col(fondo.texto) }} />
+          <FlexWidget style={{ height: 6 }} />
+          <FlexWidget
+            clickAction="REGAR"
+            clickActionData={{ id }}
+            style={{
+              width: "match_parent",
+              height: dp(62),
+              borderRadius: dp(31),
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: col(fondo.botonFondo ?? "#FFFFFF"),
+            }}
+          >
+            <TextWidget
+              text="Regada"
+              clickAction="REGAR"
+              clickActionData={{ id }}
+              style={{ fontSize: 15, fontWeight: "bold", color: col(fondo.botonTexto ?? "#000000") }}
+            />
+          </FlexWidget>
+        </FlexWidget>
+      </FlexWidget>
     </Marco>
   );
 }
 
-// ilustracionDelDia: planta que acompaña a la frase
-export function crearWidget(sel: Seleccion, p: Paleta, ilustracionDelDia: string) {
-  if (sel.tipo === "ahora" || sel.tipo === "proxima") return <Estado sel={sel} p={p} />;
-  if (sel.tipo === "contento") return <Frase texto={sel.frase} clave={ilustracionDelDia} p={p} />;
-  return <Frase texto={sel.nombre} detalle={sel.detalle} clave={ilustracionDelDia} p={p} />;
+function Calma({ frase, pie, fondo }: { frase: string; pie: string; fondo: Fondo }) {
+  const aj = ajustarTexto(frase, ANCHO_TEXTO, 62, 17, 11);
+  return (
+    <Marco fondo={fondo}>
+      <FlexWidget
+        style={{
+          width: "match_parent",
+          height: "match_parent",
+          flexDirection: "column",
+          justifyContent: "flex-end",
+          paddingLeft: MARGEN_X,
+          paddingRight: dp(20),
+          paddingBottom: dp(24),
+        }}
+      >
+        <TextWidget text={frase} maxLines={4} style={{ fontSize: aj.fuente, fontWeight: "bold", color: col(fondo.texto) }} />
+        <FlexWidget style={{ height: 6 }} />
+        <TextWidget text={pie} maxLines={1} style={{ fontSize: 11.5, fontWeight: "bold", color: col(fondo.texto) }} />
+      </FlexWidget>
+    </Marco>
+  );
+}
+
+function diaDe(iso: string): number {
+  const [a, m, d] = iso.split("-").map(Number);
+  return Math.floor(Date.UTC(a, m - 1, d) / 86400000);
+}
+
+// Para el estado sin fechas: usa el fondo de calma del poto
+function SinFechas({ nombre, detalle, fondo }: { nombre: string; detalle: string; fondo: Fondo }) {
+  return <Calma frase={`${nombre}. ${detalle}`} pie="Abre la app" fondo={fondo} />;
+}
+
+export function crearWidget(sel: Seleccion, _paleta: Paleta, _ilustracion: string, hoy: string) {
+  const dia = diaDe(hoy);
+  if (sel.tipo === "ahora" || sel.tipo === "proxima") {
+    const f = FONDOS[sel.id] ?? FONDOS.poto;
+    return <Sed id={sel.id} nombre={sel.nombre} dias={sel.dias} fondo={elegir(f.sed, dia, sel.id)} />;
+  }
+  if (sel.tipo === "contento") {
+    const clave = FONDOS[sel.id] ? sel.id : "poto";
+    const fondo = elegir(FONDOS[clave].calma, dia, sel.id);
+    const frases = FRASES_PLANTA[clave];
+    const frase = frases[dia % frases.length];
+    return <Calma frase={frase} pie={`${sel.nombre} · en ${sel.dias} días`} fondo={fondo} />;
+  }
+  return <SinFechas nombre={sel.nombre} detalle={sel.detalle} fondo={elegir(FONDOS.poto.calma, dia, "poto")} />;
 }

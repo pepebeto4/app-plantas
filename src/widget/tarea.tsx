@@ -49,7 +49,7 @@ function dibujar(nombre: string, estados: EstadoPlanta[]) {
   const paleta = paletaDelDia(hoy);
   if (nombre === NOMBRE_RESUMEN) return crearResumen(celdas(estados), paleta);
   const ilustracionDelDia = ILUSTRACIONES[diaNumero(hoy) % ILUSTRACIONES.length];
-  return crearWidget(seleccionar(estados, hoy), paleta, ilustracionDelDia);
+  return crearWidget(seleccionar(estados, hoy), paleta, ilustracionDelDia, hoy);
 }
 
 export function actualizarWidget(estados: EstadoPlanta[]): void {
