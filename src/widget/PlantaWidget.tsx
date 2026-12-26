@@ -50,7 +50,7 @@ function cifraYUnidad(dias: number): { cifra: string; unidad: string } {
 
 function Sed({ id, nombre, dias, fondo }: { id: string; nombre: string; dias: number; fondo: Fondo }) {
   const { cifra, unidad } = cifraYUnidad(dias);
-  const nom = ajustarTexto(nombre, ANCHO_TEXTO - 8, dp(34) * 2.4, 17.5, 12);
+  const nom = ajustarTexto(nombre, ANCHO_TEXTO - 8, 40, 14, 11);
   return (
     <Marco fondo={fondo}>
       <FlexWidget
@@ -61,24 +61,24 @@ function Sed({ id, nombre, dias, fondo }: { id: string; nombre: string; dias: nu
           justifyContent: "space-between",
           paddingLeft: MARGEN_X,
           paddingRight: dp(20),
-          paddingTop: dp(14),
-          paddingBottom: dp(20),
+          paddingTop: dp(10),
+          paddingBottom: dp(16),
         }}
       >
         <FlexWidget style={{ flexDirection: "column" }}>
-          <TextWidget text={cifra} maxLines={1} style={{ fontSize: cifra === "HOY" ? 38 : 56, fontWeight: "bold", color: col(fondo.texto) }} />
-          <TextWidget text={unidad} maxLines={1} style={{ fontSize: 13, fontWeight: "bold", color: col(fondo.texto) }} />
+          <TextWidget text={cifra} maxLines={1} style={{ fontSize: cifra === "HOY" ? 32 : 42, fontWeight: "bold", color: col(fondo.texto) }} />
+          <TextWidget text={unidad} maxLines={1} style={{ fontSize: 12, fontWeight: "bold", color: col(fondo.texto) }} />
         </FlexWidget>
         <FlexWidget style={{ flexDirection: "column" }}>
           <TextWidget text={nombre} maxLines={2} style={{ fontSize: nom.fuente, fontWeight: "bold", color: col(fondo.texto) }} />
-          <FlexWidget style={{ height: 6 }} />
+          <FlexWidget style={{ height: 4 }} />
           <FlexWidget
             clickAction="REGAR"
             clickActionData={{ id }}
             style={{
               width: "match_parent",
-              height: dp(62),
-              borderRadius: dp(31),
+              height: 28,
+              borderRadius: 14,
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: col(fondo.botonFondo ?? "#FFFFFF"),
@@ -88,7 +88,7 @@ function Sed({ id, nombre, dias, fondo }: { id: string; nombre: string; dias: nu
               text="Regada"
               clickAction="REGAR"
               clickActionData={{ id }}
-              style={{ fontSize: 15, fontWeight: "bold", color: col(fondo.botonTexto ?? "#000000") }}
+              style={{ fontSize: 13, fontWeight: "bold", color: col(fondo.botonTexto ?? "#000000") }}
             />
           </FlexWidget>
         </FlexWidget>
