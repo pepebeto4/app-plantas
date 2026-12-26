@@ -1,12 +1,23 @@
 name: Compilar Android
 
 # Genera Plantas.apk, instalable directamente en el móvil.
-# Ejecución manual: pestaña Actions > Compilar Android > Run workflow.
+# Se ejecuta solo al subir cambios de la app a main, o a mano: pestaña Actions > Compilar Android > Run workflow.
+# El APK queda publicado en Releases: https://github.com/<usuario>/<repo>/releases/latest/download/Plantas.apk
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - ".github/workflows/avisar.yml"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: compilar-android
+  cancel-in-progress: true
 
 jobs:
   android:
@@ -80,6 +91,15 @@ jobs:
           path: Plantas.apk
           retention-days: 30
           if-no-files-found: error
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-ultima --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          gh release create apk-ultima Plantas.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Plantas: última compilación" \
+            --notes "Compilado desde ${GITHUB_SHA::7}. Descarga Plantas.apk e instálalo encima de la versión anterior."
 
       - name: Guardar el registro si falló
         if: failure()

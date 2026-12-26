@@ -8,7 +8,8 @@ import { climaActual } from "../data/clima";
 import { isoLocal } from "../fechas";
 import { crearWidget } from "./PlantaWidget";
 import { crearResumen } from "./ResumenWidget";
-import { celdas } from "./resumen";
+import { diaNumero, paletaDelDia } from "./paletas";
+import { celdas, ILUSTRACIONES } from "./resumen";
 import { seleccionar } from "./seleccion";
 
 export const NOMBRE_WIDGET = "PlantaRiego";
@@ -38,18 +39,23 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<
   }
 
   const { estados } = await datosActuales();
-  props.renderWidget(
-    props.widgetInfo.widgetName === NOMBRE_RESUMEN ? crearResumen(celdas(estados)) : crearWidget(seleccionar(estados)),
-  );
+  props.renderWidget(dibujar(props.widgetInfo.widgetName, estados));
 }
 
 // Para llamar desde la app cuando cambian los datos.
+// Paleta e ilustración del día (la ilustración solo se usa en la frase "contentas")
+function dibujar(nombre: string, estados: EstadoPlanta[]) {
+  const hoy = isoLocal();
+  const paleta = paletaDelDia(hoy);
+  if (nombre === NOMBRE_RESUMEN) return crearResumen(celdas(estados), paleta);
+  const ilustracionDelDia = ILUSTRACIONES[diaNumero(hoy) % ILUSTRACIONES.length];
+  return crearWidget(seleccionar(estados, hoy), paleta, ilustracionDelDia);
+}
+
 export function actualizarWidget(estados: EstadoPlanta[]): void {
-  const sel = seleccionar(estados);
-  const items = celdas(estados);
   const sinError = () => {
     // el widget no está añadido o el módulo no está disponible
   };
-  requestWidgetUpdate({ widgetName: NOMBRE_WIDGET, renderWidget: () => crearWidget(sel) }).catch(sinError);
-  requestWidgetUpdate({ widgetName: NOMBRE_RESUMEN, renderWidget: () => crearResumen(items) }).catch(sinError);
+  requestWidgetUpdate({ widgetName: NOMBRE_WIDGET, renderWidget: () => dibujar(NOMBRE_WIDGET, estados) }).catch(sinError);
+  requestWidgetUpdate({ widgetName: NOMBRE_RESUMEN, renderWidget: () => dibujar(NOMBRE_RESUMEN, estados) }).catch(sinError);
 }

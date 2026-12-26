@@ -38,6 +38,12 @@ Las plantas que se pasan de fecha se avisan al día siguiente a las 10:00.
 - Riego de plantas (2×2): la planta que toca, la siguiente o la frase del día.
 - Todas las plantas (4×2): las 6 plantas con su ilustración y los días que faltan (rojo: hoy o atrasada, amarillo: 1 o 2 días).
 
+La paleta de los dos widgets cambia cada día: 9 paletas en orden aleatorio por ciclos de 9 días, sin repetir ninguna dos días seguidos (`src/widget/paletas.ts`).
+
+## Descarga directa
+
+Cada compilación publica el APK en Releases: `https://github.com/pepebeto4/app-plantas/releases/latest/download/Plantas.apk`. Se compila sola al subir cambios de la app a `main`.
+
 ## Atajo del icono
 
 Pulsación larga en el icono: "Regar la que toca" riega la planta más urgente y deja deshacer.

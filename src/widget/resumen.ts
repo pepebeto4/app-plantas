@@ -20,6 +20,12 @@ const CORTO: Record<string, { nombre: string; ilustracion: string }> = {
   "poto-balda": { nombre: "Poto peq.", ilustracion: "poto" },
 };
 
+export const ILUSTRACIONES = ["espatifilo", "monstera", "poto", "lengua", "areca"] as const;
+
+export function ilustracionDe(id: string, nombre = ""): string {
+  return (CORTO[id] ?? { ilustracion: nombre.toLowerCase().includes("lengua") ? "lengua" : "espatifilo" }).ilustracion;
+}
+
 export function celdas(estados: EstadoPlanta[]): Celda[] {
   return estados.map((e) => {
     const c = CORTO[e.planta.id] ?? { nombre: e.planta.nombre.split(" ")[0], ilustracion: "espatifilo" };

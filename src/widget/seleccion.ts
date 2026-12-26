@@ -6,8 +6,8 @@ import { fraseDelDia } from "./frases";
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export type Seleccion =
-  | { tipo: "ahora"; id: string; nombre: string; detalle: string; masPendientes: number }
-  | { tipo: "proxima"; id: string; nombre: string; detalle: string }
+  | { tipo: "ahora"; id: string; nombre: string; detalle: string; masPendientes: number; dias: number; fraccion: number }
+  | { tipo: "proxima"; id: string; nombre: string; detalle: string; dias: number; fraccion: number }
   | { tipo: "contento"; frase: string }
   | { tipo: "vacio"; nombre: string; detalle: string };
 
@@ -24,6 +24,8 @@ export function seleccionar(estados: EstadoPlanta[], hoy: string = isoLocal()): 
       nombre: e.planta.nombre,
       detalle: dias < 0 ? `Atrasada ${-dias} ${-dias === 1 ? "día" : "días"}` : "Toca hoy",
       masPendientes: pendientes.length - 1,
+      dias,
+      fraccion: 1, // ya toca: barra llena
     };
   }
   const conFecha = estados
@@ -38,6 +40,9 @@ export function seleccionar(estados: EstadoPlanta[], hoy: string = isoLocal()): 
         id: e.planta.id,
         nombre: e.planta.nombre,
         detalle: `${mayuscula(textoDias(dias))} · ${fechaLegible(e.riego.proximoRiego as string)}`,
+        dias,
+        // sed: cuanto más cerca de la fecha, más llena la barra
+        fraccion: Math.min(1, Math.max(0.1, 1 - dias / Math.max(1, e.riego.intervaloDias))),
       };
     }
     return { tipo: "contento", frase: fraseDelDia(hoy) };
