@@ -1,7 +1,7 @@
 import type { Location, WeatherDay } from "./types";
 
 // Open-Meteo: gratuito, sin clave. Solo este archivo conoce la API.
-export function urlOpenMeteo(loc: Location, diasPasados = 3, diasFuturos = 3) {
+export function urlOpenMeteo(loc: Location, diasPasados = 3, diasFuturos = 5) {
   const daily = [
     "temperature_2m_max",
     "temperature_2m_min",

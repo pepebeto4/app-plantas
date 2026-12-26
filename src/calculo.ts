@@ -1,6 +1,7 @@
 // Une el núcleo con los datos: estado de luz y riego de cada planta para hoy.
 import { CUARTO, UBICACION } from "./core/datos-iniciales";
 import { luzDiariaEnPunto, nivelLuz, valoracionParaEspecie, type LuzDiaria } from "./core/light";
+import { estadoAbono, type EstadoAbono } from "./core/abono";
 import { SPECIES } from "./core/species";
 import type { LightLevel, Plant, Species, WeatherDay } from "./core/types";
 import { estadoRiego, type EstadoRiego } from "./core/watering";
@@ -13,6 +14,7 @@ export interface EstadoPlanta {
   nivel: LightLevel;
   valoracionLuz: ReturnType<typeof valoracionParaEspecie>;
   riego: EstadoRiego;
+  abono: EstadoAbono;
 }
 
 const ORDEN: Record<EstadoRiego["estado"], number> = {
@@ -34,7 +36,7 @@ export function calcularEstados(plantas: Plant[], clima: WeatherDay[]): EstadoPl
     const luz = luzDiariaEnPunto(CUARTO, UBICACION, hoy, p, nubosidad);
     const valoracionLuz = valoracionParaEspecie(luz.dli, especie);
     const riego = estadoRiego(p, especie, aFechaNucleo(hoy), recientes, valoracionLuz.ratio);
-    return { planta: p, especie, luz, nivel: nivelLuz(luz.dli), valoracionLuz, riego };
+    return { planta: p, especie, luz, nivel: nivelLuz(luz.dli), valoracionLuz, riego, abono: estadoAbono(p, hoy) };
   });
 
   return estados.sort(

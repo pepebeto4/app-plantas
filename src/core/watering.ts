@@ -33,7 +33,8 @@ export interface EstadoRiego {
   fLuz: number;
   fMaceta: number;
   intervaloDias: number;
-  fijo: boolean; // intervalo fijado a mano para la especie
+  fijo: boolean; // intervalo fijado a mano (por la especie o por la planta)
+  fijoPlanta: boolean; // true si lo fijó el usuario en esta planta
   proximoRiego: string | null; // yyyy-mm-dd
   diasRestantes: number | null; // negativo = atrasada
   estado: "sin_datos" | "ok" | "pronto" | "hoy" | "atrasada";
@@ -50,9 +51,10 @@ export function estadoRiego(
   const fClima = factorClima(clima);
   const fLuz = factorLuz(ratioLuz);
   const fMaceta = FACTOR_MACETA[p.maceta ?? "mediana"];
-  const intervalo = sp.intervaloFijo ?? base * fClima * fLuz * fMaceta;
+  const fijado = p.intervaloManual ?? sp.intervaloFijo;
+  const intervalo = fijado ?? base * fClima * fLuz * fMaceta;
   const intervaloDias = Math.round(intervalo * 10) / 10;
-  const comun = { base, fClima, fLuz, fMaceta, intervaloDias, fijo: sp.intervaloFijo !== undefined };
+  const comun = { base, fClima, fLuz, fMaceta, intervaloDias, fijo: fijado !== undefined, fijoPlanta: p.intervaloManual !== undefined };
   if (!p.ultimoRiego) return { ...comun, proximoRiego: null, diasRestantes: null, estado: "sin_datos" };
 
   const ultimo = Date.parse(p.ultimoRiego + "T00:00:00Z");

@@ -60,3 +60,33 @@ export function deshacerUltimoRiego(plantas: Plant[], id: string): Plant[] {
     return { ...p, historialRiegos: historial, ultimoRiego: historial[historial.length - 1] };
   });
 }
+
+// Intervalo de riego fijado a mano. undefined vuelve al cálculo automático.
+export function fijarIntervalo(plantas: Plant[], id: string, dias: number | undefined): Plant[] {
+  return plantas.map((p) => {
+    if (p.id !== id) return p;
+    const { intervaloManual: _ignorado, ...resto } = p;
+    return dias === undefined ? resto : { ...resto, intervaloManual: Math.min(30, Math.max(1, Math.round(dias))) };
+  });
+}
+
+export function registrarAbono(plantas: Plant[], id: string, fecha: string): Plant[] {
+  return plantas.map((p) => {
+    if (p.id !== id) return p;
+    const historial = Array.from(new Set([...(p.historialAbonos ?? []), fecha])).sort();
+    return { ...p, historialAbonos: historial, ultimoAbono: historial[historial.length - 1] };
+  });
+}
+
+export function deshacerUltimoAbono(plantas: Plant[], id: string): Plant[] {
+  return plantas.map((p) => {
+    const hist = p.historialAbonos ?? [];
+    if (p.id !== id || hist.length === 0) return p;
+    const historial = hist.slice(0, -1);
+    return { ...p, historialAbonos: historial, ultimoAbono: historial[historial.length - 1] };
+  });
+}
+
+export function fijarIntervaloAbono(plantas: Plant[], id: string, dias: number): Plant[] {
+  return plantas.map((p) => (p.id === id ? { ...p, intervaloAbono: dias } : p));
+}

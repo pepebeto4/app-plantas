@@ -1,5 +1,6 @@
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import type { EstadoPlanta } from "../calculo";
+import { alertasClima } from "../core/alertas";
 import type { EstadoClima } from "../data/clima";
 import { isoLocal, textoDias } from "../fechas";
 import { ETIQUETA_ESTADO, num, useTema, type Tema } from "./tema";
@@ -18,6 +19,7 @@ export function Lista({ estados, clima, cargando, onRefrescar, onAbrir, onRegar 
   const s = estilos(t);
   const hoy = clima?.dias.find((d) => d.fecha === isoLocal());
   const pendientes = estados.filter((e) => e.riego.estado === "atrasada" || e.riego.estado === "hoy").length;
+  const alertas = alertasClima(clima?.dias ?? [], isoLocal());
 
   return (
     <FlatList
@@ -44,6 +46,12 @@ export function Lista({ estados, clima, cargando, onRefrescar, onAbrir, onRegar 
               <Text style={s.tenue}>{cargando ? "Cargando clima…" : "Sin datos de clima. Desliza hacia abajo para reintentar."}</Text>
             )}
           </View>
+          {alertas.map((a) => (
+            <View key={a.tipo} style={[s.alerta, { borderColor: a.tipo === "calor" ? t.atrasada : t.pronto }]}>
+              <Text style={[s.alertaTitulo, { color: a.tipo === "calor" ? t.atrasada : t.pronto }]}>{a.titulo}</Text>
+              <Text style={s.tenue}>{a.texto}</Text>
+            </View>
+          ))}
           {clima?.desactualizado && (
             <Text style={s.aviso}>Sin conexión: clima de la última consulta.</Text>
           )}
@@ -61,6 +69,15 @@ function Dato({ t, etiqueta, valor }: { t: Tema; etiqueta: string; valor: string
       <Text style={{ color: t.texto, fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{valor}</Text>
     </View>
   );
+}
+
+function textoAbono(e: EstadoPlanta): string | null {
+  const { estado, diasRestantes } = e.abono;
+  if (diasRestantes === null) return null;
+  if (estado === "hoy") return "Toca abonar hoy";
+  if (estado === "atrasada") return `Abono atrasado ${-diasRestantes} ${-diasRestantes === 1 ? "día" : "días"}`;
+  if (estado === "pronto") return `Abonar ${textoDias(diasRestantes)}`;
+  return null;
 }
 
 function Tarjeta({
@@ -102,8 +119,9 @@ function Tarjeta({
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={s.nombre}>{e.planta.nombre}</Text>
           <Text style={s.tenue}>
-            {detalle} · cada {num(riego.intervaloDias)} d
+            {detalle} · cada {num(riego.intervaloDias)} d{riego.fijoPlanta ? " (fijo)" : ""}
           </Text>
+          {textoAbono(e) && <Text style={[s.tenue, { color: t.hoy }]}>{textoAbono(e)}</Text>}
         </View>
         <View style={[s.pastilla, { borderColor: color }]}>
           <Text style={[s.pastillaTexto, { color }]}>{ETIQUETA_ESTADO[riego.estado]}</Text>
@@ -153,6 +171,8 @@ const estilos = (t: Tema) =>
       borderColor: t.linea,
     },
     aviso: { color: t.hoy, fontSize: 13 },
+    alerta: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 4, marginTop: 4 },
+    alertaTitulo: { fontSize: 15, fontWeight: "700" },
     tenue: { color: t.tenue, fontSize: 14 },
     tarjeta: { backgroundColor: t.superficie, borderRadius: 14, padding: 16, gap: 12 },
     fila: { flexDirection: "row", alignItems: "flex-start", gap: 12 },

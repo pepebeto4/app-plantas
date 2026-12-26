@@ -2,7 +2,7 @@
   "expo": {
     "name": "Plantas",
     "slug": "app-plantas",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -14,7 +14,12 @@
       }
     },
     "plugins": [
-      ["expo-notifications", { "enableRemoteNotifications": false }],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
       [
         "react-native-android-widget",
         {
@@ -30,10 +35,24 @@
               "resizeMode": "horizontal|vertical",
               "widgetCategory": "home_screen|keyguard",
               "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "PlantaResumen",
+              "label": "Todas las plantas",
+              "description": "Las 6 plantas con los días que faltan para regar",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen|keyguard",
+              "updatePeriodMillis": 1800000
             }
           ]
         }
-      ]
-    ]
+      ],
+      "./plugins/atajos.js"
+    ],
+    "scheme": "plantas"
   }
 }

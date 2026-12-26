@@ -26,5 +26,22 @@ Ver `NOTIFICACIONES.md`.
 
 ## Avisos
 
-Cada vez que se abre la app se reprograman los avisos de riego a las 10:00 del día que toca.
+Cada vez que se abre la app se reprograman los avisos a las 10:00 del día que toca.
 Las plantas que se pasan de fecha se avisan al día siguiente a las 10:00.
+
+- Riego: la notificación lleva el botón "Regada" (o "Todas regadas" si avisa de varias). Se anota sin abrir la app.
+- Abonado: cada 21 días por defecto (14, 21 o 28 en la ficha), de marzo a septiembre. Parado en otoño e invierno. Botón "Abonada" en la notificación.
+- Clima: aviso a las 9:00 si la previsión de hoy y los dos días siguientes trae 38° o más de máxima, o 4° o menos de mínima. También sale como cuadro en la pestaña Riegos.
+
+## Widgets
+
+- Riego de plantas (2×2): la planta que toca, la siguiente o la frase del día.
+- Todas las plantas (4×2): las 6 plantas con su ilustración y los días que faltan (rojo: hoy o atrasada, amarillo: 1 o 2 días).
+
+## Atajo del icono
+
+Pulsación larga en el icono: "Regar la que toca" riega la planta más urgente y deja deshacer.
+
+## Intervalo fijo por planta
+
+En la ficha de cada planta, sección "Intervalo de riego": − y + fijan los días a mano; "Volver al cálculo automático" lo quita.

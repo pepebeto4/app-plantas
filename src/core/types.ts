@@ -69,6 +69,10 @@ export interface Plant {
   maceta?: "pequeña" | "mediana" | "grande"; // las macetas pequeñas se secan antes
   ultimoRiego?: string; // ISO yyyy-mm-dd
   historialRiegos: string[];
+  intervaloManual?: number; // días fijados a mano para esta planta; ignora estación, clima y luz
+  ultimoAbono?: string; // ISO yyyy-mm-dd
+  historialAbonos?: string[];
+  intervaloAbono?: number; // días entre abonados (por defecto 21)
 }
 
 export interface WeatherDay {
