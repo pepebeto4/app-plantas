@@ -1,4 +1,4 @@
-import { FlexWidget, SvgWidget, TextWidget } from "react-native-android-widget";
+import { FlexWidget, OverlapWidget, SvgWidget, TextWidget } from "react-native-android-widget";
 import type { Paleta } from "./paletas";
 import { RATIO_PLANTA, SVG_PLANTA } from "./plantasSvg";
 import { ilustracionDe } from "./resumen";
@@ -11,7 +11,7 @@ const col = (c: string) => c as Color;
 const ANCHO_BARRA = 64;
 const ALTO_FILA_INFERIOR = 44;
 const ANCHO_BOTON = 66;
-const ANCHO_PLANTA_ESTADO = 62;
+const ANCHO_PLANTA_ESTADO = 80;
 
 function etiquetaDias(dias: number): string {
   if (dias < 0) return dias === -1 ? "día de retraso" : "días de retraso";
@@ -100,42 +100,22 @@ function Estado({ sel, p }: { sel: Extract<Seleccion, { tipo: "ahora" | "proxima
   );
 }
 
-// Frase del día (o aviso sin fechas): texto con el tamaño más grande que cabe, sin partir palabras,
-// y una planta grande. Si la frase tiene palabras largas, la planta baja y el texto usa todo el ancho.
+// Frase del día (o aviso sin fechas): planta grande detrás, abajo a la derecha, y el texto encima
+// con el tamaño más grande que cabe sin partir palabras.
 function Frase({ texto, detalle, clave, p }: { texto: string; detalle?: string; clave: string; p: Paleta }) {
-  const ratio = RATIO_PLANTA[SVG_PLANTA[clave] ? clave : "espatifilo"];
-  const d = disenoFrase(texto, ratio);
-  const etiqueta = (
-    <TextWidget text="TUS PLANTAS" style={{ fontSize: 10, fontWeight: "bold", letterSpacing: 1, color: col(p.etiqueta) }} />
-  );
-  const cuerpo = (
-    <FlexWidget style={{ flexDirection: "column" }}>
-      <TextWidget text={texto} maxLines={8} style={{ fontSize: d.ajuste.fuente, fontWeight: "bold", color: col(p.nombrePlanta) }} />
-      {detalle && <TextWidget text={detalle} maxLines={3} style={{ fontSize: 11, color: col(p.secundario) }} />}
-    </FlexWidget>
-  );
-  if (d.modo === "apilado") {
-    return (
-      <Marco p={p}>
-        {etiqueta}
-        <FlexWidget style={{ flex: 1, width: "match_parent", flexDirection: "column", justifyContent: "space-between" }}>
-          {cuerpo}
-          <FlexWidget style={{ width: "match_parent", alignItems: "flex-end" }}>
-            <Planta clave={clave} ancho={d.anchoPlanta} />
-          </FlexWidget>
-        </FlexWidget>
-      </Marco>
-    );
-  }
+  const d = disenoFrase(texto);
   return (
-    <Marco p={p} direccion="row">
-      <FlexWidget style={{ flex: 1, height: "match_parent", flexDirection: "column" }}>
-        {etiqueta}
-        {cuerpo}
-      </FlexWidget>
-      <FlexWidget style={{ height: "match_parent", justifyContent: "flex-end", alignItems: "flex-end" }}>
-        <Planta clave={clave} ancho={d.anchoPlanta} altoMax={INTERIOR.alto} />
-      </FlexWidget>
+    <Marco p={p}>
+      <OverlapWidget style={{ width: "match_parent", height: "match_parent" }}>
+        <FlexWidget style={{ width: "match_parent", height: "match_parent", justifyContent: "flex-end", alignItems: "flex-end" }}>
+          <Planta clave={clave} ancho={d.anchoPlanta} altoMax={INTERIOR.alto - 8} />
+        </FlexWidget>
+        <FlexWidget style={{ width: d.anchoTexto, height: "match_parent", flexDirection: "column" }}>
+          <TextWidget text="TUS PLANTAS" maxLines={1} style={{ fontSize: 10, fontWeight: "bold", letterSpacing: 1, color: col(p.etiqueta) }} />
+          <TextWidget text={texto} maxLines={8} style={{ fontSize: d.ajuste.fuente, fontWeight: "bold", color: col(p.nombrePlanta) }} />
+          {detalle && <TextWidget text={detalle} maxLines={3} style={{ fontSize: 11, color: col(p.secundario) }} />}
+        </FlexWidget>
+      </OverlapWidget>
     </Marco>
   );
 }

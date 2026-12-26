@@ -4,7 +4,7 @@
 
 const ESTRECHOS = new Set("iljtfr .,:;'!¡¿?()|-".split(""));
 const ANCHOS = new Set("mwMW".split(""));
-const MARGEN = 1.1; // la fuente real puede ser algo más ancha que la estimada
+const MARGEN = 1.3; // la fuente real puede ser algo más ancha que la estimada
 
 // Ancho aproximado de un carácter en negrita, en múltiplos del tamaño de fuente.
 function anchoCaracter(c: string): number {
@@ -62,35 +62,32 @@ export function ajustarTexto(
   return { fuente: min, lineas: l, alto: l * min * interlineado, cabe: false };
 }
 
+// Dimensiones interiores del widget 2×2 en un Pixel (dp), descontado el relleno.
+export const INTERIOR = { ancho: 148, alto: 158 } as const;
+
 export interface DisenoFrase {
-  modo: "fila" | "apilado";
-  anchoPlanta: number; // dp
+  anchoTexto: number; // dp de la columna de texto
+  anchoPlanta: number; // dp del dibujo (se superpone al texto por detrás)
   ajuste: Ajuste;
 }
 
-// Dimensiones interiores del widget 2×2 (dp), con margen para lanzadores más ajustados.
-export const INTERIOR = { ancho: 140, alto: 148 } as const;
-const HUECO = 6;
-const ETIQUETA = 14; // "TUS PLANTAS"
+export const ETIQUETA_ALTO = 14; // "TUS PLANTAS"
+const ANCHO_PLANTA_FRASE = 84;
+const SOLAPE = 30; // dp que la planta puede entrar bajo la columna de texto
 
-// Prueba, de mayor a menor planta, la primera combinación con letra >= preferida.
-// Si ninguna llega, se queda con la que da la letra más grande.
-export function disenoFrase(frase: string, ratioPlanta: number): DisenoFrase {
+// La planta se dibuja grande detrás, abajo a la derecha; el texto ocupa la parte izquierda.
+// Si la frase no cabe con letra >= 13 sp, la columna se ensancha (el texto pasa por encima de la planta).
+export function disenoFrase(frase: string): DisenoFrase {
   const { ancho, alto } = INTERIOR;
-  const opciones: DisenoFrase[] = [];
-  for (const anchoPlanta of [66, 58, 50]) {
-    const altoTexto = alto - ETIQUETA - 2;
-    opciones.push({ modo: "fila", anchoPlanta, ajuste: ajustarTexto(frase, ancho - anchoPlanta - HUECO, altoTexto, 17, 11) });
+  const anchoPlanta = ANCHO_PLANTA_FRASE;
+  const base = ancho - anchoPlanta + SOLAPE;
+  let mejor: DisenoFrase | null = null;
+  for (const anchoCol of [base, base + 16, base + 32, ancho]) {
+    const ajuste = ajustarTexto(frase, Math.min(anchoCol, ancho), alto - ETIQUETA_ALTO - 4, 17, 11);
+    const d = { anchoTexto: Math.min(anchoCol, ancho), anchoPlanta, ajuste };
+    if (ajuste.cabe && ajuste.fuente >= 13) return d;
+    if (ajuste.cabe && (!mejor || !mejor.ajuste.cabe || ajuste.fuente > mejor.ajuste.fuente)) mejor = d;
+    if (!mejor) mejor = d;
   }
-  const altoPlanta = Math.min(58 * ratioPlanta, 60);
-  opciones.push({
-    modo: "apilado",
-    anchoPlanta: Math.round(altoPlanta / ratioPlanta),
-    ajuste: ajustarTexto(frase, ancho, alto - ETIQUETA - altoPlanta - HUECO, 16, 11),
-  });
-  const preferida = opciones.find((o) => o.ajuste.cabe && o.ajuste.fuente >= 13);
-  if (preferida) return preferida;
-  const validas = opciones.filter((o) => o.ajuste.cabe);
-  const pool = validas.length ? validas : opciones;
-  return pool.reduce((a, b) => (b.ajuste.fuente > a.ajuste.fuente ? b : a));
+  return mejor as DisenoFrase;
 }

@@ -23,7 +23,17 @@ export function mezcla(a: string, b: string, t: number): string {
 }
 
 type Base = Omit<Paleta, "pista">;
-const conPista = (p: Base): Paleta => ({ ...p, pista: mezcla(p.fondo2, p.nombrePlanta, 0.22) });
+const luz = (c: string): number => {
+  const n = parseInt(c.slice(1), 16);
+  return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+};
+// El degradado se acentúa: arriba-izquierda más luminoso, abajo-derecha más profundo.
+const conPista = (p: Base): Paleta => {
+  const clara = luz(p.fondo1) > 0.6;
+  const fondo1 = mezcla(p.fondo1, "#FFFFFF", clara ? 0.35 : 0.16);
+  const fondo2 = mezcla(p.fondo2, "#000000", clara ? 0.2 : 0.4);
+  return { ...p, fondo1, fondo2, pista: mezcla(fondo2, p.nombrePlanta, 0.22) };
+};
 
 export const PALETAS: Paleta[] = [
   conPista({ nombre: "Bosque noche", fondo1: "#1B4B32", fondo2: "#0A1A12", rojo: "#FF6B5E", amarillo: "#FFD54A", etiqueta: "#FFE38A", nombrePlanta: "#FFFFFF", secundario: "#D9E3D5", botonFondo: "#B8F25A", botonTexto: "#0A1A12" }),
