@@ -1,7 +1,6 @@
 import { FlexWidget, ImageWidget, OverlapWidget, TextWidget } from "react-native-android-widget";
 import { FONDOS, type Fondo } from "./fondos";
 import { FRASES_PLANTA } from "./frasesPlanta";
-import type { Paleta } from "./paletas";
 import type { Seleccion } from "./seleccion";
 import { ajustarTexto } from "./texto";
 
@@ -130,7 +129,7 @@ function SinFechas({ nombre, detalle, fondo }: { nombre: string; detalle: string
   return <Calma frase={`${nombre}. ${detalle}`} pie="Abre la app" fondo={fondo} />;
 }
 
-export function crearWidget(sel: Seleccion, _paleta: Paleta, _ilustracion: string, hoy: string) {
+export function crearWidget(sel: Seleccion, hoy: string) {
   const dia = diaDe(hoy);
   if (sel.tipo === "ahora" || sel.tipo === "proxima") {
     const f = FONDOS[sel.id] ?? FONDOS.poto;

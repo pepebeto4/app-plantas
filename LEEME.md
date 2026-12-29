@@ -33,12 +33,9 @@ Las plantas que se pasan de fecha se avisan al día siguiente a las 10:00.
 - Abonado: cada 21 días por defecto (14, 21 o 28 en la ficha), de marzo a septiembre. Parado en otoño e invierno. Botón "Abonada" en la notificación.
 - Clima: aviso a las 9:00 si la previsión de hoy y los dos días siguientes trae 38° o más de máxima, o 4° o menos de mínima. También sale como cuadro en la pestaña Riegos.
 
-## Widgets
+## Widget
 
-- Riego de plantas (2×2): la planta que toca, la siguiente o la frase del día.
-- Todas las plantas (4×2): las 6 plantas con su ilustración y los días que faltan (rojo: hoy o atrasada, amarillo: 1 o 2 días).
-
-La paleta de los dos widgets cambia cada día: 9 paletas en orden aleatorio por ciclos de 9 días, sin repetir ninguna dos días seguidos (`src/widget/paletas.ts`).
+Riego de plantas (2×2): la planta que toca o la siguiente, con botón "Regada" si faltan 2 días o menos. Con más margen, una frase de esa planta. Cada estado alterna dos fondos, uno por día.
 
 ## Descarga directa
 
