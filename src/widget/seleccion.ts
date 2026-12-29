@@ -1,51 +1,33 @@
-// Decide qué muestra el widget. Sin dependencias de React Native: se puede probar en Node.
+// Decide qué planta muestra el widget. Sin dependencias de React Native: se puede probar en Node.
 import type { EstadoPlanta } from "../calculo";
-import { fechaLegible, isoLocal, textoDias } from "../fechas";
-import { fraseDelDia } from "./frases";
+import { turnar, turnoActual } from "./azar";
 
-const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+export const DIAS_AVISO = 2;
 
-export type Seleccion =
-  | { tipo: "ahora"; id: string; nombre: string; detalle: string; masPendientes: number; dias: number; fraccion: number }
-  | { tipo: "proxima"; id: string; nombre: string; detalle: string; dias: number; fraccion: number }
-  | { tipo: "contento"; frase: string; id: string; nombre: string; dias: number }
-  | { tipo: "vacio"; nombre: string; detalle: string };
+export type Clase = "esp" | "mon" | "pot" | "peq" | "len" | "are";
+export type Seleccion = { tipo: "planta"; id: string; clase: Clase; nombre: string; dias: number } | { tipo: "vacio" };
 
-// Muestra una planta solo si toca hoy, va atrasada o faltan 1 o 2 días (la más urgente).
-// Si a todas les faltan más días: una frase del día. Sin fechas registradas: aviso.
-export function seleccionar(estados: EstadoPlanta[], hoy: string = isoLocal()): Seleccion {
-  const pendientes = estados.filter((e) => e.riego.estado === "atrasada" || e.riego.estado === "hoy");
-  if (pendientes.length > 0) {
-    const e = pendientes[0];
-    const dias = e.riego.diasRestantes ?? 0;
-    return {
-      tipo: "ahora",
-      id: e.planta.id,
-      nombre: e.planta.nombre,
-      detalle: dias < 0 ? `Atrasada ${-dias} ${-dias === 1 ? "día" : "días"}` : "Toca hoy",
-      masPendientes: pendientes.length - 1,
-      dias,
-      fraccion: 1, // ya toca: barra llena
-    };
-  }
-  const conFecha = estados
+const POR_ESPECIE: Record<string, Clase> = {
+  spathiphyllum: "esp",
+  monstera_adansonii: "mon",
+  epipremnum: "pot",
+  sansevieria: "len",
+  dypsis_lutescens: "are",
+};
+
+export function claseDe(id: string, especie: string): Clase {
+  return id === "poto-balda" ? "peq" : (POR_ESPECIE[especie] ?? "pot");
+}
+
+// Con alguna planta a 2 días o menos (o atrasada): la más urgente.
+// Si a todas les queda más: una distinta en cada turno, al azar, sin mirar cuánto le falta.
+export function seleccionar(estados: EstadoPlanta[], turno: number = turnoActual()): Seleccion {
+  const con = estados
     .filter((e) => e.riego.proximoRiego !== null && e.riego.diasRestantes !== null)
-    .sort((a, b) => (a.riego.diasRestantes ?? 0) - (b.riego.diasRestantes ?? 0));
-  if (conFecha.length > 0) {
-    const e = conFecha[0];
-    const dias = e.riego.diasRestantes ?? 0;
-    if (dias <= 2) {
-      return {
-        tipo: "proxima",
-        id: e.planta.id,
-        nombre: e.planta.nombre,
-        detalle: `${mayuscula(textoDias(dias))} · ${fechaLegible(e.riego.proximoRiego as string)}`,
-        dias,
-        // sed: cuanto más cerca de la fecha, más llena la barra
-        fraccion: Math.min(1, Math.max(0.1, 1 - dias / Math.max(1, e.riego.intervaloDias))),
-      };
-    }
-    return { tipo: "contento", frase: fraseDelDia(hoy), id: e.planta.id, nombre: e.planta.nombre, dias };
-  }
-  return { tipo: "vacio", nombre: "Sin fechas", detalle: "Abre la app y anota el último riego de cada planta" };
+    .map((e) => ({ id: e.planta.id, nombre: e.planta.nombre, clase: claseDe(e.planta.id, e.planta.especie), dias: e.riego.diasRestantes as number }));
+  if (con.length === 0) return { tipo: "vacio" };
+  const urgentes = con.filter((p) => p.dias <= DIAS_AVISO).sort((a, b) => a.dias - b.dias);
+  if (urgentes.length > 0) return { tipo: "planta", ...urgentes[0] };
+  const orden = [...con].sort((a, b) => (a.id < b.id ? -1 : 1)); // orden fijo: que regar no altere la baraja
+  return { tipo: "planta", ...orden[turnar(orden.length, turno, "planta")] };
 }

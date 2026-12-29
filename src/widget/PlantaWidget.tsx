@@ -1,146 +1,43 @@
-import { FlexWidget, ImageWidget, OverlapWidget, TextWidget } from "react-native-android-widget";
-import { FONDOS, type Fondo } from "./fondos";
-import { FRASES_PLANTA } from "./frasesPlanta";
+import { FlexWidget, ImageWidget, OverlapWidget, SvgWidget } from "react-native-android-widget";
+import { turnoActual } from "./azar";
+import { componer, LIENZO, svgTextos } from "./composicion";
+import { IMAGENES } from "./imagenes";
 import type { Seleccion } from "./seleccion";
-import { ajustarTexto } from "./texto";
-
-// Widget "Hoja" 2×2: fondo con degradado y la hoja de la planta (PNG sin texto) y el texto encima.
-// Diseño de referencia: lienzo de 340 px; aquí 1 px de diseño = ESCALA dp.
-type Color = `#${string}`;
-const col = (c: string) => c as Color;
-const ESCALA = 0.52;
-const dp = (px: number) => Math.round(px * ESCALA * 10) / 10;
 
 const RADIO = 28;
-const MARGEN_X = dp(22);
-const ANCHO_TEXTO = 150; // dp útiles para texto
-const TAMANO_IMAGEN = 360;
+const PROPORCION = LIENZO.ancho / LIENZO.alto;
 
-// Una de las dos paletas de cada estado, fija durante el día y distinta según la planta.
-function elegir(opciones: Fondo[], dia: number, id: string): Fondo {
-  let h = 0;
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return opciones[(dia + h) % opciones.length];
+// El dibujo llena el widget si su forma se parece al lienzo; si se ha redimensionado mucho, se centra entero.
+export function medidas(ancho: number, alto: number): { w: number; h: number } {
+  const p = ancho / alto;
+  if (Math.abs(p / PROPORCION - 1) <= 0.12) return { w: ancho, h: alto };
+  return p > PROPORCION ? { w: alto * PROPORCION, h: alto } : { w: ancho, h: ancho / PROPORCION };
 }
 
-function Marco({ fondo, children }: { fondo: Fondo; children: React.ReactNode }) {
+export function crearWidget(sel: Seleccion, info: { width: number; height: number }, turno: number = turnoActual()) {
+  const c = componer(sel, turno);
+  const { w, h } = medidas(info.width || 180, info.height || 194);
+  const y = h / LIENZO.alto;
   return (
-    <FlexWidget clickAction="OPEN_APP" style={{ width: "match_parent", height: "match_parent", borderRadius: RADIO }}>
-      <OverlapWidget style={{ width: "match_parent", height: "match_parent", borderRadius: RADIO, overflow: "hidden" }}>
-        <ImageWidget
-          image={fondo.archivo as never}
-          imageWidth={TAMANO_IMAGEN}
-          imageHeight={TAMANO_IMAGEN}
-          radius={RADIO}
-          resizeMode="cover"
-          style={{ width: "match_parent", height: "match_parent" }}
-        />
-        {children}
+    <FlexWidget
+      clickAction="OPEN_APP"
+      accessibilityLabel={c.descripcion}
+      style={{ width: "match_parent", height: "match_parent", alignItems: "center", justifyContent: "center" }}
+    >
+      <OverlapWidget style={{ width: w, height: h, borderRadius: RADIO, overflow: "hidden" }}>
+        <ImageWidget image={IMAGENES[c.imagen]} imageWidth={w} imageHeight={h} radius={RADIO} resizeMode="stretch" style={{ width: w, height: h }} />
+        <SvgWidget svg={svgTextos(c, Math.round(w), Math.round(h))} style={{ width: w, height: h }} />
+        {sel.tipo === "planta" && c.boton && (
+          <FlexWidget style={{ width: w, height: h, flexDirection: "column", justifyContent: "flex-end" }}>
+            <FlexWidget
+              clickAction="REGAR"
+              clickActionData={{ id: sel.id }}
+              accessibilityLabel={`Marcar ${sel.nombre} como regada`}
+              style={{ width: w, height: (LIENZO.alto - c.boton[1] + 6) * y }}
+            />
+          </FlexWidget>
+        )}
       </OverlapWidget>
     </FlexWidget>
   );
-}
-
-function cifraYUnidad(dias: number): { cifra: string; unidad: string } {
-  if (dias === 0) return { cifra: "HOY", unidad: "toca regar" };
-  if (dias < 0) return { cifra: `−${-dias}`, unidad: dias === -1 ? "día tarde" : "días tarde" };
-  return { cifra: String(dias), unidad: dias === 1 ? "día queda" : "días quedan" };
-}
-
-function Sed({ id, nombre, dias, fondo }: { id: string; nombre: string; dias: number; fondo: Fondo }) {
-  const { cifra, unidad } = cifraYUnidad(dias);
-  const nom = ajustarTexto(nombre, ANCHO_TEXTO - 8, 40, 14, 11);
-  return (
-    <Marco fondo={fondo}>
-      <FlexWidget
-        style={{
-          width: "match_parent",
-          height: "match_parent",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          paddingLeft: MARGEN_X,
-          paddingRight: dp(20),
-          paddingTop: dp(10),
-          paddingBottom: dp(16),
-        }}
-      >
-        <FlexWidget style={{ flexDirection: "column" }}>
-          <TextWidget text={cifra} maxLines={1} style={{ fontSize: cifra === "HOY" ? 32 : 42, fontWeight: "bold", color: col(fondo.texto) }} />
-          <TextWidget text={unidad} maxLines={1} style={{ fontSize: 12, fontWeight: "bold", color: col(fondo.texto) }} />
-        </FlexWidget>
-        <FlexWidget style={{ flexDirection: "column" }}>
-          <TextWidget text={nombre} maxLines={2} style={{ fontSize: nom.fuente, fontWeight: "bold", color: col(fondo.texto) }} />
-          <FlexWidget style={{ height: 4 }} />
-          <FlexWidget
-            clickAction="REGAR"
-            clickActionData={{ id }}
-            style={{
-              width: "match_parent",
-              height: 28,
-              borderRadius: 14,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: col(fondo.botonFondo ?? "#FFFFFF"),
-            }}
-          >
-            <TextWidget
-              text="Regada"
-              clickAction="REGAR"
-              clickActionData={{ id }}
-              style={{ fontSize: 13, fontWeight: "bold", color: col(fondo.botonTexto ?? "#000000") }}
-            />
-          </FlexWidget>
-        </FlexWidget>
-      </FlexWidget>
-    </Marco>
-  );
-}
-
-function Calma({ frase, pie, fondo }: { frase: string; pie: string; fondo: Fondo }) {
-  const aj = ajustarTexto(frase, ANCHO_TEXTO, 62, 17, 11);
-  return (
-    <Marco fondo={fondo}>
-      <FlexWidget
-        style={{
-          width: "match_parent",
-          height: "match_parent",
-          flexDirection: "column",
-          justifyContent: "flex-end",
-          paddingLeft: MARGEN_X,
-          paddingRight: dp(20),
-          paddingBottom: dp(24),
-        }}
-      >
-        <TextWidget text={frase} maxLines={4} style={{ fontSize: aj.fuente, fontWeight: "bold", color: col(fondo.texto) }} />
-        <FlexWidget style={{ height: 6 }} />
-        <TextWidget text={pie} maxLines={1} style={{ fontSize: 11.5, fontWeight: "bold", color: col(fondo.texto) }} />
-      </FlexWidget>
-    </Marco>
-  );
-}
-
-function diaDe(iso: string): number {
-  const [a, m, d] = iso.split("-").map(Number);
-  return Math.floor(Date.UTC(a, m - 1, d) / 86400000);
-}
-
-// Para el estado sin fechas: usa el fondo de calma del poto
-function SinFechas({ nombre, detalle, fondo }: { nombre: string; detalle: string; fondo: Fondo }) {
-  return <Calma frase={`${nombre}. ${detalle}`} pie="Abre la app" fondo={fondo} />;
-}
-
-export function crearWidget(sel: Seleccion, hoy: string) {
-  const dia = diaDe(hoy);
-  if (sel.tipo === "ahora" || sel.tipo === "proxima") {
-    const f = FONDOS[sel.id] ?? FONDOS.poto;
-    return <Sed id={sel.id} nombre={sel.nombre} dias={sel.dias} fondo={elegir(f.sed, dia, sel.id)} />;
-  }
-  if (sel.tipo === "contento") {
-    const clave = FONDOS[sel.id] ? sel.id : "poto";
-    const fondo = elegir(FONDOS[clave].calma, dia, sel.id);
-    const frases = FRASES_PLANTA[clave];
-    const frase = frases[dia % frases.length];
-    return <Calma frase={frase} pie={`${sel.nombre} · en ${sel.dias} días`} fondo={fondo} />;
-  }
-  return <SinFechas nombre={sel.nombre} detalle={sel.detalle} fondo={elegir(FONDOS.poto.calma, dia, "poto")} />;
 }

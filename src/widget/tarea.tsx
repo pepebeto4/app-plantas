@@ -35,17 +35,12 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<
   }
 
   const { estados } = await datosActuales();
-  props.renderWidget(dibujar(estados));
-}
-
-function dibujar(estados: EstadoPlanta[]) {
-  const hoy = isoLocal();
-  return crearWidget(seleccionar(estados, hoy), hoy);
+  props.renderWidget(crearWidget(seleccionar(estados), props.widgetInfo));
 }
 
 // Para llamar desde la app cuando cambian los datos.
 export function actualizarWidget(estados: EstadoPlanta[]): void {
-  requestWidgetUpdate({ widgetName: NOMBRE_WIDGET, renderWidget: () => dibujar(estados) }).catch(() => {
+  requestWidgetUpdate({ widgetName: NOMBRE_WIDGET, renderWidget: (info) => crearWidget(seleccionar(estados), info) }).catch(() => {
     // el widget no está añadido o el módulo no está disponible
   });
 }

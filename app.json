@@ -2,7 +2,7 @@
   "expo": {
     "name": "Plantas",
     "slug": "app-plantas",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -27,7 +27,7 @@
             {
               "name": "PlantaRiego",
               "label": "Riego de plantas",
-              "description": "La planta que toca regar ahora o la siguiente",
+              "description": "Cuánto falta para regar tus plantas, con un diseño distinto cada vez",
               "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 2,

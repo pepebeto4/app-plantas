@@ -35,7 +35,14 @@ Las plantas que se pasan de fecha se avisan al día siguiente a las 10:00.
 
 ## Widget
 
-Riego de plantas (2×2): la planta que toca o la siguiente, con botón "Regada" si faltan 2 días o menos. Con más margen, una frase de esa planta. Cada estado alterna dos fondos, uno por día.
+Riego de plantas (2×2). Regla de `src/widget/seleccion.ts`:
+
+- Si a alguna planta le quedan 2 días o menos (o va con retraso), sale la más urgente, con botón "Regada".
+- Si a todas les quedan más de 2 días, sale una al azar, con los días que le quedan. Cambia cada 30 minutos y no repite hasta que han salido todas.
+
+`src/widget/catalogo.json` reparte 689 combinaciones de planta, estado, diseño y color. El dibujo es una imagen (`assets/widget/arte`) y los textos se pintan encima como trazados de Gabarito (`src/widget/composicion.ts`), así que el tamaño de letra del móvil no los corta.
+
+Los dibujos se generan con `herramientas/widget/exporta.py --img`.
 
 ## Descarga directa
 
