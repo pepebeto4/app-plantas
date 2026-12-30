@@ -1,7 +1,8 @@
+import { Platform } from "react-native";
 import { FlexWidget, ImageWidget, OverlapWidget, SvgWidget } from "react-native-android-widget";
 import { turnoActual } from "./azar";
 import { componer, LIENZO, svgTextos } from "./composicion";
-import { IMAGENES } from "./imagenes";
+import { IMAGENES, IMAGENES_AGUA } from "./imagenes";
 import type { Seleccion } from "./seleccion";
 
 const RADIO = 28;
@@ -14,18 +15,21 @@ export function medidas(ancho: number, alto: number): { w: number; h: number } {
   return p > PROPORCION ? { w: alto * PROPORCION, h: alto } : { w: ancho, h: ancho / PROPORCION };
 }
 
-export function crearWidget(sel: Seleccion, info: { width: number; height: number }, turno: number = turnoActual()) {
-  const c = componer(sel, turno);
+export function crearWidget(sel: Seleccion, info: { width: number; height: number }, turno: number = turnoActual(), soloAgua = false) {
+  const c = componer(sel, turno, soloAgua);
   const { w, h } = medidas(info.width || 180, info.height || 194);
   const y = h / LIENZO.alto;
+  // El agua se mueve desde Android 12 y si el dibujo llena el widget; si no, va la versión quieta.
+  const agua = Number(Platform.Version) >= 31 && w === info.width && h === info.height ? c.agua : undefined;
   return (
     <FlexWidget
       clickAction="OPEN_APP"
+      clickActionData={agua ? { agua: c.diseno, aguaColores: agua[1].join(",") } : undefined}
       accessibilityLabel={c.descripcion}
       style={{ width: "match_parent", height: "match_parent", alignItems: "center", justifyContent: "center" }}
     >
       <OverlapWidget style={{ width: w, height: h, borderRadius: RADIO, overflow: "hidden" }}>
-        <ImageWidget image={IMAGENES[c.imagen]} imageWidth={w} imageHeight={h} radius={RADIO} resizeMode="stretch" style={{ width: w, height: h }} />
+        <ImageWidget image={agua ? IMAGENES_AGUA[agua[0]] : IMAGENES[c.imagen]} imageWidth={w} imageHeight={h} radius={RADIO} resizeMode="stretch" style={{ width: w, height: h }} />
         <SvgWidget svg={svgTextos(c, Math.round(w), Math.round(h))} style={{ width: w, height: h }} />
         {sel.tipo === "planta" && c.boton && (
           <FlexWidget style={{ width: w, height: h, flexDirection: "column", justifyContent: "flex-end" }}>

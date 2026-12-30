@@ -1,0 +1,42 @@
+#!/bin/bash
+# Estados: sin fechas, a más de 2 días, a 1-2 días, hoy y con retraso; y pulsación de "Regada".
+S=salida; mkdir -p $S; P=com.plantasbormujos.riego
+adb root; sleep 5; adb wait-for-device
+adb install -r app.apk; adb install -r anfitrion.apk
+adb shell appwidget grantbind --package prueba.anfitrion --user 0
+adb shell settings put system screen_off_timeout 1800000
+adb logcat -c
+captura() { # nombre
+  adb exec-out screencap -p > $S/$1.png
+  adb shell screenrecord --time-limit 5 --bit-rate 12000000 /sdcard/v.mp4; adb pull /sdcard/v.mp4 $S/$1.mp4 >/dev/null
+}
+DB=/data/data/$P/databases/RKStorage
+adb shell am start -W -n prueba.anfitrion/.Anfitrion; sleep 45
+captura vacio
+adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml $S/vacio.xml
+estado() { # nombre, días desde el último riego
+  python3 herramientas/anfitrion/datos.py $2 > /tmp/e.sql
+  adb push /tmp/e.sql /data/local/tmp/e.sql >/dev/null
+  adb shell 'kill $(pidof com.plantasbormujos.riego)'; sleep 1
+  adb shell "sqlite3 $DB < /data/local/tmp/e.sql; chown \$(stat -c %u:%g /data/data/$P) $DB*"
+  adb shell am start -W -n prueba.anfitrion/.Anfitrion >/dev/null
+  ID=$(adb shell dumpsys appwidget | tr -d '\r' | grep -o 'id=[0-9]*' | head -1 | cut -d= -f2)
+  adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE --eia appWidgetIds $ID -n $P/$P.widget.PlantaRiego
+  sleep 25; captura $1
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml $S/$1.xml >/dev/null
+}
+estado calma 0
+estado aviso aviso
+estado hoy hoy
+estado tarde tarde
+# Botón "Regada" en el estado con retraso
+python3 - <<'PY' > /tmp/xy
+import re
+s=open('salida/tarde.xml').read();m=re.search(r'content-desc="Marcar[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s) or re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*content-desc="Marcar',s)
+print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('0 0')
+PY
+echo "toque $(cat /tmp/xy)" | tee $S/toque.txt
+adb shell input tap $(cat /tmp/xy); sleep 20; captura regada
+adb shell "sqlite3 $DB \"select value from catalystLocalStorage where key='plantas.v1'\"" > $S/datos.json
+adb logcat -d | grep -iE "AppWidget|RemoteViews|Anfitrion|ReactNative|AndroidRuntime|Inflat|plantas" | tail -300 > $S/registro.txt
+exit 0

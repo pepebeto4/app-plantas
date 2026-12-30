@@ -13,8 +13,10 @@ export type Texto = [number, number, number, number, number, number, string, num
 // x, y, ancho, alto, fondo, color, tamaño, texto
 export type Boton = [number, number, number, number, string, string, number, string];
 type Capa = [Texto[], Boton | null];
-// diseño, clase de planta, días mínimo y máximo, índice de imagen, capas de texto posibles
-export type Variante = [string, Clase, number, number, number, Capa[]];
+// Agua en movimiento: índice en IMAGENES_AGUA y colores de las olas, la línea y las burbujas
+export type Agua = [number, string[]];
+// diseño, clase de planta, días mínimo y máximo, índice de imagen, capas de texto posibles, agua
+export type Variante = [string, Clase, number, number, number, Capa[], Agua?];
 
 export const CATALOGO = catalogoJson as unknown as Variante[];
 const FUENTE = fuenteJson as unknown as { u: number; asc: number; desc: number; g: Record<string, Record<string, [number, string]>> };
@@ -22,6 +24,7 @@ const FUENTE = fuenteJson as unknown as { u: number; asc: number; desc: number; 
 export interface Composicion {
   diseno: string;
   imagen: number;
+  agua?: Agua;
   textos: Texto[];
   boton: Boton | null;
   descripcion: string;
@@ -58,7 +61,7 @@ export function candidatos(clase: Clase, dias: number): Variante[] {
   return CATALOGO.filter((v) => v[1] === clase && dias >= v[2] && dias <= v[3]);
 }
 
-export function componer(sel: Seleccion, turno: number = turnoActual()): Composicion {
+export function componer(sel: Seleccion, turno: number = turnoActual(), soloAgua = false): Composicion {
   if (sel.tipo === "vacio") {
     const v = CATALOGO.find((c) => c[0] === "esq" && c[1] === "pot") as Variante;
     const textos = v[5][0][0].map((t, i) => {
@@ -67,10 +70,11 @@ export function componer(sel: Seleccion, turno: number = turnoActual()): Composi
       if (i > 0) r[4] = 24;
       return r;
     });
-    return { diseno: v[0], imagen: v[4], textos, boton: null, descripcion: "Abre la app y anota el último riego de cada planta" };
+    return { diseno: v[0], imagen: v[4], agua: v[6], textos, boton: null, descripcion: "Abre la app y anota el último riego de cada planta" };
   }
   const { clase, dias } = sel;
-  const posibles = candidatos(clase, dias);
+  const todos = candidatos(clase, dias);
+  const posibles = soloAgua ? todos.filter((v) => v[6]) : todos;
   const disenos = [...new Set(posibles.map((v) => v[0]))];
   const diseno = disenos[turnar(disenos.length, turno, `diseno/${clase}`)];
   const variantes = posibles.filter((v) => v[0] === diseno);
@@ -79,7 +83,7 @@ export function componer(sel: Seleccion, turno: number = turnoActual()): Composi
   const v = variantes[turnar(variantes.length, vuelta, `color/${clase}/${diseno}`)];
   const capa = v[5][turnar(v[5].length, vuelta, `frase/${clase}/${diseno}`)];
   const cuando = dias === 0 ? "toca regar hoy" : dias < 0 ? rellenar("{n} {tarde}", dias) : rellenar("regar {en}", dias);
-  return { diseno, imagen: v[4], textos: capa[0].map((t) => ajustar(t, dias)), boton: capa[1], descripcion: `${sel.nombre}: ${cuando}` };
+  return { diseno, imagen: v[4], agua: v[6], textos: capa[0].map((t) => ajustar(t, dias)), boton: capa[1], descripcion: `${sel.nombre}: ${cuando}` };
 }
 
 function linea(texto: string, x: number, base: number, ancho: number, alin: number, tam: number, peso: number, color: string, esp: number): string {

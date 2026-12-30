@@ -1,0 +1,7 @@
+// Aplicación mínima que aloja el widget como lo haría la pantalla de inicio. Solo para pruebas en emulador.
+apply plugin: "com.android.application"
+android {
+  namespace "prueba.anfitrion"
+  compileSdk rootProject.ext.has("compileSdkVersion") ? rootProject.ext.compileSdkVersion : 36
+  defaultConfig { applicationId "prueba.anfitrion"; minSdk 31; targetSdk 35; versionCode 1; versionName "1" }
+}

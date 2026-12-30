@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <queries><package android:name="com.plantasbormujos.riego" /></queries>
+  <application android:label="Anfitrion">
+    <activity android:name=".Anfitrion" android:exported="true" android:launchMode="singleTask" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+  </application>
+</manifest>

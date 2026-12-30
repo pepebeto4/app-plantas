@@ -1,0 +1,41 @@
+// Añade a react-native-android-widget la capa de agua animada (nativo/agua) antes de compilar.
+const fs = require("fs");
+const path = require("path");
+const { withDangerousMod } = require("expo/config-plugins");
+
+const LLAMADA = "AguaCapa.poner(appContext, remoteWidgetView, widgetWithViews.getClickableViews(), imagenAgua);";
+
+function cambiar(texto, viejo, nuevo) {
+  if (texto.split(viejo).length !== 2) throw new Error(`agua: react-native-android-widget ha cambiado, no encuentro: ${viejo}`);
+  return texto.replace(viejo, nuevo);
+}
+
+module.exports = function withAgua(config) {
+  return withDangerousMod(config, [
+    "android",
+    async (c) => {
+      const raiz = c.modRequest.projectRoot;
+      const lib = path.join(path.dirname(require.resolve("react-native-android-widget/package.json", { paths: [raiz] })), "android", "src", "main");
+      const origen = path.join(raiz, "nativo", "agua");
+      const java = path.join(lib, "java", "com", "reactnativeandroidwidget");
+      for (const tipo of ["drawable", "layout"]) {
+        const destino = path.join(lib, "res", tipo);
+        fs.mkdirSync(destino, { recursive: true });
+        for (const f of fs.readdirSync(path.join(origen, tipo))) fs.copyFileSync(path.join(origen, tipo, f), path.join(destino, f));
+      }
+      fs.copyFileSync(path.join(origen, "AguaCapa.java"), path.join(java, "AguaCapa.java"));
+      const archivo = path.join(java, "RNWidget.java");
+      let t = fs.readFileSync(archivo, "utf8").replace(/\r\n/g, "\n");
+      if (!t.includes(LLAMADA)) {
+        t = cambiar(t, "addClickableAreas(widgetId, remoteWidgetView, widgetWithViews);", "addClickableAreas(widgetId, remoteWidgetView, widgetWithViews, bitmapUri);");
+        t = cambiar(
+          t,
+          "private void addClickableAreas(int widgetId, RemoteViews remoteWidgetView, WidgetWithViews widgetWithViews) {\n        remoteWidgetView.removeAllViews(R.id.rn_widget_clickable_container);",
+          `private void addClickableAreas(int widgetId, RemoteViews remoteWidgetView, WidgetWithViews widgetWithViews, Uri imagenAgua) {\n        remoteWidgetView.removeAllViews(R.id.rn_widget_clickable_container);\n        ${LLAMADA}`,
+        );
+        fs.writeFileSync(archivo, t);
+      }
+      return c;
+    },
+  ]);
+};

@@ -1,0 +1,56 @@
+[
+ {
+  "id": "espatifilo",
+  "nombre": "Espatifilo",
+  "especie": "spathiphyllum",
+  "x": 1,
+  "y": 1,
+  "z": 1,
+  "historialRiegos": []
+ },
+ {
+  "id": "monstera",
+  "nombre": "Monstera adansonii",
+  "especie": "monstera_adansonii",
+  "x": 1,
+  "y": 1,
+  "z": 1,
+  "historialRiegos": []
+ },
+ {
+  "id": "poto",
+  "nombre": "Poto",
+  "especie": "epipremnum",
+  "x": 1,
+  "y": 1,
+  "z": 1,
+  "historialRiegos": []
+ },
+ {
+  "id": "lengua",
+  "nombre": "Lengua de suegra",
+  "especie": "sansevieria",
+  "x": 1,
+  "y": 1,
+  "z": 1,
+  "historialRiegos": []
+ },
+ {
+  "id": "areca",
+  "nombre": "Areca",
+  "especie": "dypsis_lutescens",
+  "x": 1,
+  "y": 1,
+  "z": 1,
+  "historialRiegos": []
+ },
+ {
+  "id": "poto-balda",
+  "nombre": "Poto pequeño",
+  "especie": "epipremnum",
+  "x": 1,
+  "y": 1,
+  "z": 1,
+  "historialRiegos": []
+ }
+]

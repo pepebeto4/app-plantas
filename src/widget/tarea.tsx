@@ -1,4 +1,5 @@
 // Lógica del widget: se ejecuta en segundo plano (sin abrir la app) al añadirlo, al refrescarlo y al pulsar "Regada".
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { WidgetTaskHandlerProps } from "react-native-android-widget";
 import { requestWidgetUpdate } from "react-native-android-widget";
 import { calcularEstados, type EstadoPlanta } from "../calculo";
@@ -10,6 +11,20 @@ import { crearWidget } from "./PlantaWidget";
 import { seleccionar } from "./seleccion";
 
 export const NOMBRE_WIDGET = "PlantaRiego";
+
+const CLAVE_ESTRENO = "agua.estreno.v1";
+const HORAS_ESTRENO = 2;
+
+// Las dos primeras horas tras instalar esta versión solo salen diseños con agua en movimiento.
+async function enEstreno(): Promise<boolean> {
+  try {
+    const visto = await AsyncStorage.getItem(CLAVE_ESTRENO);
+    if (!visto) await AsyncStorage.setItem(CLAVE_ESTRENO, String(Date.now()));
+    return !visto || Date.now() - Number(visto) < HORAS_ESTRENO * 3600000;
+  } catch {
+    return false;
+  }
+}
 
 async function datosActuales() {
   const [plantas, clima] = await Promise.all([cargarPlantas(), climaActual(false)]);
@@ -35,12 +50,14 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<
   }
 
   const { estados } = await datosActuales();
-  props.renderWidget(crearWidget(seleccionar(estados), props.widgetInfo));
+  props.renderWidget(crearWidget(seleccionar(estados), props.widgetInfo, undefined, await enEstreno()));
 }
 
 // Para llamar desde la app cuando cambian los datos.
 export function actualizarWidget(estados: EstadoPlanta[]): void {
-  requestWidgetUpdate({ widgetName: NOMBRE_WIDGET, renderWidget: (info) => crearWidget(seleccionar(estados), info) }).catch(() => {
-    // el widget no está añadido o el módulo no está disponible
-  });
+  enEstreno()
+    .then((agua) => requestWidgetUpdate({ widgetName: NOMBRE_WIDGET, renderWidget: (info) => crearWidget(seleccionar(estados), info, undefined, agua) }))
+    .catch(() => {
+      // el widget no está añadido o el módulo no está disponible
+    });
 }

@@ -137,13 +137,36 @@ for v in VAR:
     if h not in arte: arte[h]=len(orden);orden.append(v['svg'])
     v['a']=arte[h]
 print('imágenes',len(orden))
+# ---------- agua en movimiento: el mismo dibujo sin la superficie (la pinta y la mueve Android por encima)
+def mezcla(a,b,q): return '#'+''.join('%02X'%round(int(a[i:i+2],16)*q+int(b[i:i+2],16)*(1-q)) for i in(1,3,5))
+def sub1(pat,rep,s):
+    s,n=re.subn(pat,rep,s,flags=re.S);assert n==1,(pat,n);return s
+def sin_agua(v):
+    s=v['svg'];gr=lambda i:re.findall(r'stop-color="(#\w+)"',re.search(r'<linearGradient[^>]*id="%s".*?</linearGradient>'%i,s,re.S).group(0))
+    if v['d'] in('esq','esqs'):
+        w1=gr('w')[0]
+        if v['d']=='esq':
+            y=178;ln,rt=re.search(r'<path d="M0 178[^"]*380 178"[^>]*stroke="(#\w+)"',s).group(1),re.search(r'<circle[^>]*stroke="(#\w+)"',s).group(1);col=[w1,ln,rt]
+            s=re.sub(r'<circle[^>]*fill="none"[^>]*opacity="\.6"[^>]*/>','',s)
+        else: y=296;col=[mezcla(w1,gr('a')[1],.93),mezcla('#FFF3DC',gr('a')[1],.8)]
+        s=sub1(r'<path d="M0 %d[^"]*380 %d"[^>]*/>'%(y,y),'',s);s=sub1(r'M0 %d[^"]*V410H0Z'%y,f'M0 {y+10}H380V410H0Z',s);return s,col
+    if v['d']=='ultima':
+        s=sub1(r'<path d="M190 276C196[^>]*/>','',s);return sub1(r'<ellipse cx="184" cy="304"[^>]*/>','',s),[]
+    if v['d']=='gota': return s,[]
+artea={};ordena=[]
+for v in VAR:
+    x=sin_agua(v)
+    if x:
+        if x[0] not in artea: artea[x[0]]=len(ordena);ordena.append(x[0])
+        v['agua']=[artea[x[0]],x[1]]
+print('con agua',len(ordena))
 R1=lambda x:int(x) if float(x).is_integer() else round(x,1)
 cat=[]
 for v in VAR:
     capas=[]
     for its,b in v['capas']:
         capas.append([[[R1(i[0]),R1(i[1]),R1(i[2]),i[3],R1(i[4]),i[5],i[6],i[7],i[8],i[9]] for i in its],[R1(x) if isinstance(x,float) else x for x in b] if b else None])
-    cat.append([v['d'],v['k'],v['lo'],v['hi'],v['a'],capas])
+    cat.append([v['d'],v['k'],v['lo'],v['hi'],v['a'],capas]+([v['agua']] if 'agua' in v else []))
 json.dump(cat,open(APP+'/src/widget/catalogo.json','w'),ensure_ascii=False,separators=(',',':'))
 chars=sorted(set(''.join(i[9] for v in VAR for its,_ in v['capas'] for i in its)+''.join(b[7] for v in VAR for _,b in v['capas'] if b)+'0123456789abcdefghijklmnñopqrstuvwxyzáéíóúüABCDEFGHIJKLMNÑOPQRSTUVWXYZÁÉÍÓÚ·.,:;¿?¡!«»…-− ')-set('<>{}'))
 fz={'u':1000,'g':{}}
@@ -164,7 +187,7 @@ for w in(600,700,800,900):
         G_[ch]=[round(f['hmtx'][g][0]),d]
     fz['g'][w]=G_
 json.dump(fz,open(APP+'/src/widget/fuente.json','w'),ensure_ascii=False,separators=(',',':'))
-if '--img' in sys.argv:
+def pinta(orden,OUT):
     from playwright.sync_api import sync_playwright
     from PIL import Image
     import io
@@ -178,4 +201,6 @@ if '--img' in sys.argv:
             for i in range(len(orden[s:s+12])):
                 x,y=(i%4)*570,(i//4)*615;im.crop((x,y,x+570,y+615)).save(f'{OUT}/a{s+i:03d}.webp',quality=84,method=5)
         br.close()
-open(APP+'/src/widget/imagenes.ts','w').write('// Generado: dibujos del widget sin texto (570×615). El índice es el que usa catalogo.json.\nexport const IMAGENES: number[] = [\n'+''.join(f'  require("../../assets/widget/arte/a{i:03d}.webp"),\n' for i in range(len(orden)))+'];\n')
+if '--img' in sys.argv: pinta(orden,OUT)
+if '--img' in sys.argv or '--agua' in sys.argv: pinta(ordena,APP+'/assets/widget/agua')
+open(APP+'/src/widget/imagenes.ts','w').write('// Generado: dibujos del widget sin texto (570×615). El índice es el que usa catalogo.json.\nexport const IMAGENES: number[] = [\n'+''.join(f'  require("../../assets/widget/arte/a{i:03d}.webp"),\n' for i in range(len(orden)))+'];\n// Los mismos diseños sin la superficie del agua, que va animada por encima.\nexport const IMAGENES_AGUA: number[] = [\n'+''.join(f'  require("../../assets/widget/agua/a{i:03d}.webp"),\n' for i in range(len(ordena)))+'];\n')

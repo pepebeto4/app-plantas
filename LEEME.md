@@ -44,6 +44,14 @@ Riego de plantas (2×2). Regla de `src/widget/seleccion.ts`:
 
 Los dibujos se generan con `herramientas/widget/exporta.py --img`.
 
+### Agua en movimiento
+
+Esqueje, Esqueje seco, Gota y Última gota llevan el agua animada (Android 12 o posterior). La imagen va sin superficie (`assets/widget/agua`) y encima se ponen dibujos vectoriales animados dentro de `ProgressBar` (`nativo/agua`, generado con `herramientas/widget/agua.py`). `plugins/agua.js` los añade a `react-native-android-widget` 0.26.1 antes de compilar; si se cambia de versión, el plugin avisa con un error.
+
+Las dos primeras horas tras instalar la 0.5.0 solo salen diseños con agua.
+
+`.github/workflows/probar-widget.yml` monta el widget en un emulador y guarda capturas en la rama `capturas-widget`.
+
 ## Descarga directa
 
 Cada compilación publica el APK en Releases: `https://github.com/pepebeto4/app-plantas/releases/latest/download/Plantas.apk`. Se compila sola al subir cambios de la app a `main`.
