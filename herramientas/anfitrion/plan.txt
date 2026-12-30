@@ -4,7 +4,6 @@ contra_mon 1798619700 monstera 6
 lamp_esp 1798619700 espatifilo 12
 planeta_are 1798617900 areca 12
 rever_pot 1798619700 poto -4
-rever_len 1798617900 lengua -12
 lapida_mon 1798617900 monstera -12
 brota_mon 1798625100 monstera 5
 brota_pot 1798617900 poto 4

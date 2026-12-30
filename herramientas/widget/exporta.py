@@ -163,6 +163,7 @@ def mezcla(a,b,q): return '#'+''.join('%02X'%round(int(a[i:i+2],16)*q+int(b[i:i+
 def sub1(pat,rep,s):
     s,n=re.subn(pat,rep,s,flags=re.S);assert n==1,(pat,n);return s
 def sin_agua(v):
+    if v['d'] in('rever','lapida') and v['k'] in('len','are'): return None # no sueltan hojas de esa forma
     s=v['svg'];gr=lambda i:re.findall(r'stop-color="(#\w+)"',re.search(r'<linearGradient[^>]*id="%s".*?</linearGradient>'%i,s,re.S).group(0))
     if v['d'] in('esq','esqs'):
         w1=gr('w')[0]
