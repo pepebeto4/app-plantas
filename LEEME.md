@@ -48,7 +48,7 @@ Los dibujos se generan con `herramientas/widget/exporta.py --img`.
 
 Esqueje, Esqueje seco, Gota y Última gota llevan el agua animada (Android 12 o posterior). La imagen va sin superficie (`assets/widget/agua`) y encima se ponen dibujos vectoriales animados dentro de `ProgressBar` (`nativo/agua`, generado con `herramientas/widget/agua.py`). `plugins/agua.js` los añade a `react-native-android-widget` 0.26.1 antes de compilar; si se cambia de versión, el plugin avisa con un error.
 
-Las dos primeras horas tras instalar la 0.5.0 solo salen diseños con agua.
+El día en que se instala la 0.5.1, hasta medianoche, solo salen diseños con agua.
 
 `.github/workflows/probar-widget.yml` monta el widget en un emulador y guarda capturas en la rama `capturas-widget`.
 

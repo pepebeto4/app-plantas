@@ -12,15 +12,15 @@ import { seleccionar } from "./seleccion";
 
 export const NOMBRE_WIDGET = "PlantaRiego";
 
-const CLAVE_ESTRENO = "agua.estreno.v1";
-const HORAS_ESTRENO = 2;
+const CLAVE_ESTRENO = "agua.estreno.v2";
 
-// Las dos primeras horas tras instalar esta versión solo salen diseños con agua en movimiento.
+// El día en que se estrena esta versión (hasta medianoche) solo salen diseños con agua en movimiento.
 async function enEstreno(): Promise<boolean> {
   try {
-    const visto = await AsyncStorage.getItem(CLAVE_ESTRENO);
-    if (!visto) await AsyncStorage.setItem(CLAVE_ESTRENO, String(Date.now()));
-    return !visto || Date.now() - Number(visto) < HORAS_ESTRENO * 3600000;
+    const hoy = isoLocal();
+    const dia = await AsyncStorage.getItem(CLAVE_ESTRENO);
+    if (!dia) await AsyncStorage.setItem(CLAVE_ESTRENO, hoy);
+    return !dia || dia === hoy;
   } catch {
     return false;
   }

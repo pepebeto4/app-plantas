@@ -9,4 +9,4 @@ for p,a in zip(IDS,atras):
 v=json.dumps(IDS,ensure_ascii=False).replace("'","''")
 print("create table if not exists catalystLocalStorage (key text primary key, value text not null);")
 print(f"insert or replace into catalystLocalStorage(key,value) values('plantas.v1','{v}');")
-print("delete from catalystLocalStorage where key='agua.estreno.v1';")
+print("delete from catalystLocalStorage where key='agua.estreno.v2';")
