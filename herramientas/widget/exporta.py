@@ -19,6 +19,16 @@ c6=rp(c6,"    raise ValueError","""    for yy in range(int(D['y0'])+(150 if D.ge
 c6=rp(c6,"return dict(d=d,p=P_","return dict(n=n,d=d,p=P_")
 c6=rp(c6,'((-96,62,54),(98,66,-54),(-52,106,60),(56,112,-60),(-10,92,14))','((-104,70,56),(106,74,-56),(-78,24,34),(80,26,-34),(-46,58,34),(50,62,-34))');c6=rp(c6,'y+dy,bd,30,13,.1,4)','y+dy,bd,30 if i<4 else 17,13,.1,4)')
 pre_t=g4;g4=rp(g4,'mon=258).get(k,282)','mon=258).get(k,290)')
+# --- marcas de capa: lo que sigue a «n» va en la capa n (0 = fondo; b = fondo y además la capa actual)
+g4=rp(g4,"a+=potted(k,px_,top,s,c,w=60,h=38)","a+='«1»'+G(px_,top-38*.92,0,s,fig(k,c))+'«2»'+pot(px_,top,60,38,'#FFF3DC','#FFFFFF','#9A8C74')")
+g4=rp(g4,'<g opacity=".68" filter="url(#f)">{fg}</g>','«1»<g opacity=".68" filter="url(#f)">{fg}</g>')
+c6=rp(c6,"+G(tx_,D['y0']+16,0,s,fig(k,c))+NUM_(D)","+'«1»'+G(tx_,D['y0']+16,0,s,fig(k,c))+'«2»'+NUM_(D)")
+c6=rp(c6,"+G(D['x0']-22,g+6,-8,s,fig(k,cd))+G(D['x1']+24,g+6,8,s*1.08,fig(k,cd))+NUM_(D)","+'«1»'+G(D['x0']-22,g+6,-8,s,fig(k,cd))+'«2»'+G(D['x1']+24,g+6,8,s*1.08,fig(k,cd))+'«3»'+NUM_(D)")
+c6=rp(c6,"    a+=P(f'M0 {g}C90 {g-8} 250 {g+7} {W} {g-3}V{H}H0Z',ink)","    a+='«b»'+P(f'M0 {g}C90 {g-8} 250 {g+7} {W} {g-3}V{H}H0Z',ink)")
+c6=rp(c6,"""a=P(FULL,'url(#a)')+back+f'<g transform="rotate({rot} 190 177)">""","""a=P(FULL,'url(#a)')+'«1»'+back+f'<g transform="rotate({rot} 190 177)">""")
+c6=rp(c6,"        a+=NUM_(D)+''.join(palm(c[i%2]","        a+='«2»'+NUM_(D)+'«3»'+''.join(palm(c[i%2]")
+c6=rp(c6,"        a+=G(tx_-4,y+6,-112,1.25,snake(*c),.95)+G(tx_+4,y+6,108,1.3,snake(*c),.95)+NUM_(D)+","        a+='«1»'+G(tx_-4,y+6,-112,1.25,snake(*c),.95)+G(tx_+4,y+6,108,1.3,snake(*c),.95)+'«2»'+NUM_(D)+'«3»'+")
+c6=rp(c6,"        a+=S(f'M{tx_} {y}C{tx_-20} {y-54}","        a+='«1»'+S(f'M{tx_} {y}C{tx_-20} {y-54}");c6=rp(c6,"{tx_+102} {y+54}',st_,5)+NUM_(D)","{tx_+102} {y+54}',st_,5)+'«2»'+NUM_(D)+'«3»'")
 REC=[];DEP=[0]
 ns={'__name__':'base','__builtins__':__builtins__}
 def wrap(*names):
@@ -131,8 +141,19 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 APP='/home/claude/app-plantas';OUT=APP+'/assets/widget/arte'
+MARCA=re.compile('«(\\w)»')
+def separa(svg):
+    t_=MARCA.split(svg)
+    if len(t_)==1: return svg,None
+    cola='</svg>';t_[-1]=t_[-1][:t_[-1].rindex(cola)]
+    m=re.match(r'(<svg[^>]*><defs>.*?</defs>)(.*)$',t_[0],re.S);capa={0:m.group(2)};act=0
+    for q_,x_ in zip(t_[1::2],t_[2::2]):
+        if q_=='b': capa[0]+=x_;capa[act]+=x_
+        else: act=int(q_);capa[act]=capa.get(act,'')+x_
+    return t_[0]+''.join(t_[2::2])+cola,(m.group(1),capa)
 arte={};orden=[]
 for v in VAR:
+    v['svg'],v['sep']=separa(v['svg'])
     h=hashlib.md5(v['svg'].encode()).hexdigest()
     if h not in arte: arte[h]=len(orden);orden.append(v['svg'])
     v['a']=arte[h]
@@ -152,14 +173,30 @@ def sin_agua(v):
         s=sub1(r'<path d="M0 %d[^"]*380 %d"[^>]*/>'%(y,y),'',s);s=sub1(r'M0 %d[^"]*V410H0Z'%y,f'M0 {y+10}H380V410H0Z',s);return s,col
     if v['d']=='ultima':
         s=sub1(r'<path d="M190 276C196[^>]*/>','',s);return sub1(r'<ellipse cx="184" cy="304"[^>]*/>','',s),[]
-    if v['d']=='gota': return s,[]
+    if v['d'] in('gota','jardin','contra','lamp','planeta','lapida','rever'): return None,[]
+# desplazamiento previo (px hacia abajo) para que al girar no asome el borde cortado; agua.py lo deshace
+BAJA={'columpio':6,'sombra':-4}
+capas_={};ordenc=[]
+def capa(v,n):
+    cab,c=v['sep']
+    if n not in c: return ''
+    x=c[n];b=BAJA.get(v['d'],0)
+    if v['d']=='plantado' and n==3: x=f'<clipPath id="zz"><rect width="380" height="274"/></clipPath><g clip-path="url(#zz)">{x}</g>'
+    x=cab+(f'<g transform="translate(0 {b})">{x}</g>' if b else x)+'</svg>'
+    if x not in capas_: capas_[x]=len(ordenc);ordenc.append(x)
+    return f'capa_{capas_[x]:03d}'
 artea={};ordena=[]
 for v in VAR:
     x=sin_agua(v)
     if x:
+        if x[0] is None: v['agua']=[-1,x[1]];continue
         if x[0] not in artea: artea[x[0]]=len(ordena);ordena.append(x[0])
         v['agua']=[artea[x[0]],x[1]]
-print('con agua',len(ordena))
+    elif v['sep']:
+        f_=v['sep'][0]+v['sep'][1][0]+'</svg>'
+        if f_ not in artea: artea[f_]=len(ordena);ordena.append(f_)
+        v['agua']=[artea[f_],[],[capa(v,i) for i in range(1,1+max(v['sep'][1]))]]
+print('fondos',len(ordena),'capas',len(ordenc),'animadas',sum('agua' in v for v in VAR),sorted({v['d'] for v in VAR if 'agua' in v}))
 R1=lambda x:int(x) if float(x).is_integer() else round(x,1)
 cat=[]
 for v in VAR:
@@ -187,20 +224,20 @@ for w in(600,700,800,900):
         G_[ch]=[round(f['hmtx'][g][0]),d]
     fz['g'][w]=G_
 json.dump(fz,open(APP+'/src/widget/fuente.json','w'),ensure_ascii=False,separators=(',',':'))
-def pinta(orden,OUT):
+def pinta(orden,OUT,nom='a',alfa=False):
     from playwright.sync_api import sync_playwright
     from PIL import Image
     import io
     shutil.rmtree(OUT,ignore_errors=True);os.makedirs(OUT)
-    fnt="@font-face{font-family:Gabarito;src:url(data:font/woff2;base64,%s);font-weight:400 900}body{margin:0;background:#000}"%__import__('base64').b64encode(open('node_modules/@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2','rb').read()).decode()
+    fnt="@font-face{font-family:Gabarito;src:url(data:font/woff2;base64,%s);font-weight:400 900}body{margin:0;background:%s}"%(__import__('base64').b64encode(open('node_modules/@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2','rb').read()).decode(),'transparent' if alfa else '#000')
     with sync_playwright() as P_:
         br=P_.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=br.new_page(viewport={'width':380*4,'height':410*3},device_scale_factor=1.5)
         for s in range(0,len(orden),12):
             pg.set_content(f'<style>{fnt}</style>'+''.join(f'<div style="position:absolute;left:{(i%4)*380}px;top:{(i//4)*410}px;width:380px;height:410px;overflow:hidden;font-family:Gabarito;font-weight:900">{ns["uniq"](x)}</div>' for i,x in enumerate(orden[s:s+12])))
-            pg.evaluate('document.fonts.ready');im=Image.open(io.BytesIO(pg.screenshot())).convert('RGB')
+            pg.evaluate('document.fonts.ready');im=Image.open(io.BytesIO(pg.screenshot(omit_background=alfa))).convert('RGBA' if alfa else 'RGB')
             for i in range(len(orden[s:s+12])):
-                x,y=(i%4)*570,(i//4)*615;im.crop((x,y,x+570,y+615)).save(f'{OUT}/a{s+i:03d}.webp',quality=84,method=5)
+                x,y=(i%4)*570,(i//4)*615;im.crop((x,y,x+570,y+615)).save(f'{OUT}/{nom}{s+i:03d}.webp',quality=84,method=5)
         br.close()
 if '--img' in sys.argv: pinta(orden,OUT)
-if '--img' in sys.argv or '--agua' in sys.argv: pinta(ordena,APP+'/assets/widget/agua')
+if '--img' in sys.argv or '--agua' in sys.argv: pinta(ordena,APP+'/assets/widget/agua');pinta(ordenc,APP+'/nativo/agua/drawable-nodpi','capa_',True)
 open(APP+'/src/widget/imagenes.ts','w').write('// Generado: dibujos del widget sin texto (570×615). El índice es el que usa catalogo.json.\nexport const IMAGENES: number[] = [\n'+''.join(f'  require("../../assets/widget/arte/a{i:03d}.webp"),\n' for i in range(len(orden)))+'];\n// Los mismos diseños sin la superficie del agua, que va animada por encima.\nexport const IMAGENES_AGUA: number[] = [\n'+''.join(f'  require("../../assets/widget/agua/a{i:03d}.webp"),\n' for i in range(len(ordena)))+'];\n')

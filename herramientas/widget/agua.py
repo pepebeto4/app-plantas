@@ -66,8 +66,76 @@ def zona(x0,y0,x1,y1,bars):
     q=''.join('\n'+BAR%b for b in bars)
     if x0>0 or x1<380: q=f'\n<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:layoutDirection="ltr" android:baselineAligned="false" android:weightSum="380">{h(x0)}{h(x1-x0,q)}{h(380-x1)}</LinearLayout>'
     return f'\n<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:weightSum="410">{v(y0)}{v(y1-y0,q)}{v(410-y1)}</LinearLayout>'
-def pantalla(n,*z): open(f'{BASE}/layout/agua_{n}.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<!-- Generado por herramientas/widget/agua.py -->\n<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">\n<ImageView android:id="@+id/agua_imagen" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>'+''.join(z)+'\n</FrameLayout>\n')
+def pantalla(n,*z): open(f'{BASE}/layout/agua_{n}.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<!-- Generado por herramientas/widget/agua.py -->\n<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/agua_marco" android:clipToOutline="true">\n<ImageView android:id="@+id/agua_imagen" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>'+''.join(z)+'\n</FrameLayout>\n')
 pantalla('esq',zona(0,160,380,216,[('agua_a0','agua_esq_atras'),('agua_b0','agua_esq_frente'),('agua_a1','agua_esq_linea')]),zona(210,180,370,390,[('agua_a2','agua_burbujas')]))
 pantalla('esqs',zona(0,282,380,322,[('agua_a0','agua_esqs_atras'),('agua_b0','agua_esqs_frente'),('agua_a1','agua_esqs_linea')]))
 pantalla('gota',zona(70,200,310,326,[('agua_g0','agua_gota_atras'),('agua_g1','agua_gota_frente')]))
 pantalla('ultima',zona(160,266,220,330,[('agua_g0','agua_caida')]))
+# ===================== resto de diseños con movimiento =====================
+os.makedirs(f'{BASE}/anim',exist_ok=True)
+circ=lambda x,y,r:f'M{x-r} {y}a{r} {r} 0 1 1 {2*r} 0a{r} {r} 0 1 1 {-2*r} 0Z'
+EASE='accelerate_decelerate'
+def vaiven(prop,a,b,des=0): # a→b→a suave; des = fracción de ciclo ya recorrida (coseno muestreado)
+    N=16;return [(round(i/N,4),round(a+(b-a)*(1-math.cos(2*math.pi*(i/N+des)))/2,3)) for i in range(N+1)]
+def luz(x,y,r,col): return f'<path android:pathData="{circ(x,y,r)}"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="{x}" android:centerY="{y}" android:gradientRadius="{r}"><item android:offset="0" android:color="#FF{col}"/><item android:offset=".45" android:color="#80{col}"/><item android:offset="1" android:color="#00{col}"/></gradient></aapt:attr></path>'
+def luces(n,w,h,L):
+    c=tg=''
+    for i,(x,y,r,col,a,b,des,dur) in enumerate(L):
+        c+=luz(x,y,r,col).replace('<path ',f'<path android:name="l{i}" android:fillAlpha="{a}" ',1);tg+=obj(f'l{i}',anim('','fillAlpha',vaiven('',a,b,des),dur))
+    guarda(n,w,h,c,tg)
+# Contraluz: el sol respira. Zona x 116–380, y 0–262, sol en (256,122)
+luces('agua_sol',264,262,[(140,122,122,'FFFDF0',.05,.6,0,5200)])
+# Lámparas: cada flor a su ritmo. Zona x 0–380, y 20–300
+luces('agua_lamparas',380,280,[(223,118,104,'FFF3C4',0,.5,0,4600),(98,205,62,'FFF3C4',0,.45,.35,3900),(327,223,62,'FFF3C4',0,.45,.65,5300)])
+# Jardín: luciérnagas. Zona x 0–380, y 150–310
+c=tg=''
+for i,(x,y,dx,dy,dur,des) in enumerate(((52,96,26,-34,7000,0),(124,54,-22,26,8200,.3),(196,110,24,-46,6400,.55),(262,62,28,30,9000,.15),(332,112,-26,-52,7600,.7),(304,26,-30,24,8600,.45))):
+    c+=f'<group android:name="x{i}"><group android:name="y{i}"><path android:name="h{i}" android:pathData="{circ(x,y,8)}" android:fillColor="#FFF3A8" android:fillAlpha="0"/><path android:name="n{i}" android:pathData="{circ(x,y,3)}" android:fillColor="#FFFBDD" android:fillAlpha="0"/></group></group>'
+    tg+=obj(f'x{i}',anim('','translateX',vaiven('',0,dx,des),dur))+obj(f'y{i}',anim('','translateY',vaiven('',0,dy,des+.25),dur*2//3))+obj(f'h{i}',anim('','fillAlpha',vaiven('',0,.3,des),dur//2))+obj(f'n{i}',anim('','fillAlpha',vaiven('',0,1,des),dur//2))
+guarda('agua_luciernagas',380,160,c,tg)
+# Planeta: destellos. Zona x 0–380, y 110–300
+c=tg=''
+for i,(x,y,r,dur,des) in enumerate(((24,96,9,3400,0),(78,40,7,4100,.4),(352,98,9,3700,.6),(300,30,7,4400,.2),(100,150,6,3900,.75),(286,142,6,3100,.5),(40,160,7,4700,.3),(346,160,7,4300,.9))):
+    k=r*.16;c+=f'<group android:name="e{i}" android:pivotX="{x}" android:pivotY="{y}" android:scaleX=".2" android:scaleY=".2"><path android:name="d{i}" android:fillAlpha="0" android:fillColor="#FFFFFF" android:pathData="M{x} {y-r}Q{x+k:.2f} {y-k:.2f} {x+r} {y}Q{x+k:.2f} {y+k:.2f} {x} {y+r}Q{x-k:.2f} {y+k:.2f} {x-r} {y}Q{x-k:.2f} {y-k:.2f} {x} {y-r}Z"/></group>'
+    tg+=obj(f'e{i}',anim('','scaleX',vaiven('',.2,1,des),dur),anim('','scaleY',vaiven('',.2,1,des),dur))+obj(f'd{i}',anim('','fillAlpha',vaiven('',0,.95,des),dur))
+guarda('agua_destellos',380,190,c,tg)
+# Hoja seca que cae con vaivén (Reverdecer y Lápida). Zona de 110×170
+def caida(n,L):
+    c=tg=''
+    for i,(x,y,cae,s,dur,des) in enumerate(L):
+        hoja=f'<path android:pathData="M0 -13C9 -7 8 5 0 13Z" android:fillColor="#B8923E"/><path android:pathData="M0 -13C-9 -7 -8 5 0 13Z" android:fillColor="#E8CC78"/>'
+        c+=f'<group android:name="v{i}" android:translateX="{x}" android:translateY="{y}"><group android:name="w{i}"><group android:name="r{i}" android:scaleX="{s}" android:scaleY="{s}">'+hoja.replace('<path ',f'<path android:fillAlpha="0" android:name="q{i}" ',1).replace('/><path ',f'/><path android:fillAlpha="0" android:name="z{i}" ',1)+'</group></group></group>'
+        f=lambda t:round(des+t*.5,3)
+        al=[(0,0),(des,0),(f(.08),1),(f(.9),1),(f(1.3),0),(1,0)] if des else [(0,0),(f(.08),1),(f(.9),1),(f(1.3),0),(1,0)]
+        N=8;pas=[f(j/N) for j in range(N+1)]
+        o=lambda a,fin:([(0,a[0])] if des else [])+[(p,round(v,2)) for p,v in zip(pas,a)]+[(1,round(fin,2))]
+        ys=[y+cae*(j/N)**1.15 for j in range(N+1)];xs=[15*math.sin(j/N*math.pi*2.5) for j in range(N+1)];rs=[-50*math.cos(j/N*math.pi*2.5) for j in range(N)]+[84]
+        tg+=obj(f'v{i}',anim('','translateY',o(ys,ys[-1]),dur))+obj(f'w{i}',anim('','translateX',o(xs,xs[-1]),dur))+obj(f'r{i}',anim('','rotation',o(rs,rs[-1]),dur))+''.join(obj(f'{q}{i}',anim('','fillAlpha',al,dur)) for q in 'qz')
+    guarda(n,110,170,c,tg)
+caida('agua_hoja_rever',[(62,20,136,1.0,7600,0),(34,40,118,.8,9800,.3)])
+caida('agua_hoja_lapida',[(50,16,134,.9,8200,0),(80,30,122,.75,10400,.32)])
+pantalla('contra',zona(116,0,380,262,[('agua_g0','agua_sol')]))
+pantalla('lamp',zona(0,20,380,300,[('agua_g0','agua_lamparas')]))
+pantalla('jardin',zona(0,150,380,310,[('agua_g0','agua_luciernagas')]))
+pantalla('planeta',zona(0,110,380,300,[('agua_g0','agua_destellos')]))
+pantalla('rever',zona(190,132,300,302,[('agua_g0','agua_hoja_rever')]))
+pantalla('lapida',zona(248,136,358,306,[('agua_g0','agua_hoja_lapida')]))
+# --- capas de imagen que se mecen: (grados, pivote x, pivote y, ms de ida, píxeles que se deshacen) o None si es fija
+def mece(n,g,px,py,ms,baja=0):
+    fin=lambda k:f'android:duration="{ms}" android:repeatCount="infinite" android:repeatMode="{k}"'
+    t=f'\n  <translate android:fromYDelta="{-baja/4.1:.3f}%" android:toYDelta="{-baja/4.1:.3f}%" {fin("restart")}/>' if baja else ''
+    open(f'{BASE}/anim/{n}.xml','w').write(f'<?xml version="1.0" encoding="utf-8"?>\n<set xmlns:android="http://schemas.android.com/apk/res/android" android:shareInterpolator="false">\n  <rotate android:fromDegrees="{-g}" android:toDegrees="{g}" android:pivotX="{px/3.8:.2f}%" android:pivotY="{py/4.1:.2f}%" android:interpolator="@android:anim/accelerate_decelerate_interpolator" {fin("reverse")}/>{t}\n</set>\n')
+    open(f'{BASE}/anim/{n}_ya.xml','w').write(f'<?xml version="1.0" encoding="utf-8"?>\n<layoutAnimation xmlns:android="http://schemas.android.com/apk/res/android" android:delay="0" android:animation="@anim/{n}"/>\n')
+MECE=dict(brota=[(2.2,190,124,2900),None],encima=[(2.4,133,90,2700),None],plantado=[(1.7,72,270,3100),(-1.7,308,270,3700),None],
+          columpio=[(2.4,190,-8,2300,6)],rendida=[(1.4,190,68,3000),None,(1.4,190,68,3000)],sombra=[(1.3,262,420,4300,-4)])
+for d,L in MECE.items():
+    q=''
+    for i,m in enumerate(L,1):
+        an=''
+        if m: mece(f'mece_{d}_{i}',*m);an=f' android:layoutAnimation="@anim/mece_{d}_{i}_ya"'
+        q+=f'\n<FrameLayout android:layout_width="match_parent" android:layout_height="match_parent"{an}><ImageView android:id="@+id/capa_{i}" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/></FrameLayout>'
+    pantalla(d,q)
+os.makedirs(f'{BASE}/raw',exist_ok=True)
+open(f'{BASE}/raw/agua_keep.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/capa_*,@layout/agua_*"/>\n')
+# recorte con las esquinas del widget (28 dp, como RADIO en PlantaWidget.tsx)
+open(f'{BASE}/drawable/agua_marco.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#00000000"/><corners android:radius="28dp"/></shape>\n')

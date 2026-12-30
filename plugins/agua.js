@@ -18,7 +18,7 @@ module.exports = function withAgua(config) {
       const lib = path.join(path.dirname(require.resolve("react-native-android-widget/package.json", { paths: [raiz] })), "android", "src", "main");
       const origen = path.join(raiz, "nativo", "agua");
       const java = path.join(lib, "java", "com", "reactnativeandroidwidget");
-      for (const tipo of ["drawable", "layout"]) {
+      for (const tipo of ["anim", "drawable", "drawable-nodpi", "layout", "raw"]) {
         const destino = path.join(lib, "res", tipo);
         fs.mkdirSync(destino, { recursive: true });
         for (const f of fs.readdirSync(path.join(origen, tipo))) fs.copyFileSync(path.join(origen, tipo, f), path.join(destino, f));

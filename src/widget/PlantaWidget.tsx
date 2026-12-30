@@ -24,12 +24,12 @@ export function crearWidget(sel: Seleccion, info: { width: number; height: numbe
   return (
     <FlexWidget
       clickAction="OPEN_APP"
-      clickActionData={agua ? { agua: c.diseno, aguaColores: agua[1].join(",") } : undefined}
+      clickActionData={agua ? { agua: c.diseno, aguaColores: agua[1].join(","), aguaCapas: (agua[2] ?? []).join(",") } : undefined}
       accessibilityLabel={c.descripcion}
       style={{ width: "match_parent", height: "match_parent", alignItems: "center", justifyContent: "center" }}
     >
       <OverlapWidget style={{ width: w, height: h, borderRadius: RADIO, overflow: "hidden" }}>
-        <ImageWidget image={agua ? IMAGENES_AGUA[agua[0]] : IMAGENES[c.imagen]} imageWidth={w} imageHeight={h} radius={RADIO} resizeMode="stretch" style={{ width: w, height: h }} />
+        <ImageWidget image={agua && agua[0] >= 0 ? IMAGENES_AGUA[agua[0]] : IMAGENES[c.imagen]} imageWidth={w} imageHeight={h} radius={RADIO} resizeMode="stretch" style={{ width: w, height: h }} />
         <SvgWidget svg={svgTextos(c, Math.round(w), Math.round(h))} style={{ width: w, height: h }} />
         {sel.tipo === "planta" && c.boton && (
           <FlexWidget style={{ width: w, height: h, flexDirection: "column", justifyContent: "flex-end" }}>

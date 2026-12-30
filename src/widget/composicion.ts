@@ -13,8 +13,8 @@ export type Texto = [number, number, number, number, number, number, string, num
 // x, y, ancho, alto, fondo, color, tamaño, texto
 export type Boton = [number, number, number, number, string, string, number, string];
 type Capa = [Texto[], Boton | null];
-// Agua en movimiento: índice en IMAGENES_AGUA y colores de las olas, la línea y las burbujas
-export type Agua = [number, string[]];
+// Movimiento: índice en IMAGENES_AGUA (-1 = la imagen normal), colores del agua y capas que se mecen
+export type Agua = [number, string[], string[]?];
 // diseño, clase de planta, días mínimo y máximo, índice de imagen, capas de texto posibles, agua
 export type Variante = [string, Clase, number, number, number, Capa[], Agua?];
 
