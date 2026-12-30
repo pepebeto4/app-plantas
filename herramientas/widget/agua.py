@@ -29,12 +29,12 @@ def suma(b,*fs): return lambda x:b+sum(f(x) for f in fs)
 fr=suma(18,s(5.5,380,1,.4),s(3,380,2,1.9));at=suma(13,s(5,380,1,2.6),s(3.2,380,2,.3))
 SOL=lambda a,b:[(0,'#FFFFFFFF'),(a,'#FFFFFFFF'),(b,'#00FFFFFF'),(1,'#00FFFFFF')]
 onda('agua_esq_atras',380,56,at,380,9000,1,grad(0,56,[(0,'#73FFFFFF'),(.5,'#73FFFFFF'),(.72,'#00FFFFFF'),(1,'#00FFFFFF')]))
-onda('agua_esq_frente',380,56,fr,380,6000,-1,grad(0,56,SOL(.58,.96)))
+onda('agua_esq_frente',380,56,fr,380,6000,-1,grad(0,56,SOL(.52,.62)))
 onda('agua_esq_linea',380,56,fr,380,6000,-1,linea=(3.5,1))
 # --- Esqueje seco: banda 282–322, superficie en 296, el agua baja y casi quieta
 fs=suma(14,s(4,380,1,.4),s(2,380,2,1.9));as_=suma(10,s(3.4,380,1,2.6),s(2,380,2,.3))
 onda('agua_esqs_atras',380,40,as_,380,11000,1,grad(0,40,[(0,'#66FFFFFF'),(.5,'#66FFFFFF'),(.7,'#00FFFFFF'),(1,'#00FFFFFF')]))
-onda('agua_esqs_frente',380,40,fs,380,8000,-1,grad(0,40,SOL(.62,.95)))
+onda('agua_esqs_frente',380,40,fs,380,8000,-1,grad(0,40,SOL(.62,.72)))
 onda('agua_esqs_linea',380,40,fs,380,8000,-1,linea=(3.5,1))
 # --- Burbujas del esqueje: zona x 210–370, y 190–390
 c='';tg=''

@@ -35,6 +35,17 @@ module.exports = function withAgua(config) {
         );
         fs.writeFileSync(archivo, t);
       }
+      // La librería gasta el primer toque en medir el tamaño real del widget: que «Regada» funcione también en ese toque.
+      const receptor = path.join(java, "RNWidgetProvider.java");
+      let r = fs.readFileSync(receptor, "utf8").replace(/\r\n/g, "\n");
+      if (!r.includes('"REGAR"')) {
+        r = cambiar(
+          r,
+          "            RNWidgetSizing.updateStoredSize(context, widgetId);\n            Data resizeData",
+          '            RNWidgetSizing.updateStoredSize(context, widgetId);\n            if ("REGAR".equals(incomingIntent.getStringExtra("clickAction"))) {\n                handleWidgetClick(context, incomingIntent, widgetId);\n                return;\n            }\n            Data resizeData',
+        );
+        fs.writeFileSync(receptor, r);
+      }
       return c;
     },
   ]);

@@ -8,7 +8,10 @@ adb shell settings put system screen_off_timeout 1800000
 adb logcat -c
 captura() { # nombre
   adb exec-out screencap -p > $S/$1.png
-  adb shell screenrecord --time-limit 5 --bit-rate 12000000 /sdcard/v.mp4; adb pull /sdcard/v.mp4 $S/$1.mp4 >/dev/null
+  adb shell dumpsys gfxinfo prueba.anfitrion reset >/dev/null
+  adb shell "for i in 01 02 03 04 05 06 07 08 09 10 11 12; do echo \$i \$(cat /proc/uptime); screencap -p /sdcard/f_\$i.png; done" > $S/$1.tiempos
+  mkdir -p $S/$1; for i in 01 02 03 04 05 06 07 08 09 10 11 12; do adb pull /sdcard/f_$i.png $S/$1/ >/dev/null; done
+  adb shell dumpsys gfxinfo prueba.anfitrion | grep -E "Total frames|Janky|percentile" > $S/$1.fps
 }
 DB=/data/data/$P/databases/RKStorage
 adb shell am start -W -n prueba.anfitrion/.Anfitrion; sleep 45
