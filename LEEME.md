@@ -44,6 +44,10 @@ Riego de plantas (2×2). Regla de `src/widget/seleccion.ts`:
 
 Los dibujos se generan con `herramientas/widget/exporta.py --img`.
 
+### Toques
+
+Un toque abre la app (tras 0,5 s, por si llega otro). Dos toques seguidos pasan al siguiente diseño válido para esa planta y esos días: primero recorre todos los diseños y luego repite con otro color y otra frase. "Regada" responde a un solo toque.
+
 ### Movimiento
 
 16 de los 27 diseños se mueven (Android 12 o posterior). La imagen va de fondo y encima se pone una capa, de dos tipos:

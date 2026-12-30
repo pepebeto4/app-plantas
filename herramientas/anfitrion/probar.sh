@@ -39,6 +39,18 @@ print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('0 0')
 PY
 echo "toque $(cat /tmp/xy)" | tee $S/toque.txt
 adb shell input tap $(cat /tmp/xy); sleep 20; captura regada
+# Doble toque: cambia de diseño y no abre la app. Un toque: la abre.
+arriba() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|ResumedActivity" | grep -oE "[a-z.]+/[A-Za-z.]+"; }
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20; do
+  adb shell am start -W -n prueba.anfitrion/.Anfitrion --ei ritmo $((100 + (10#$i % 6) * 45)) >/dev/null; sleep 6
+  echo "doble $i: $(arriba) salto $(adb shell "sqlite3 $DB \"select value from catalystLocalStorage where key='widget.salto'\"")" | tee -a $S/toque.txt
+  adb exec-out screencap -p > $S/doble_$i.png
+done
+adb shell am start -W -n prueba.anfitrion/.Anfitrion >/dev/null; sleep 2
+adb shell input tap 540 1150; sleep 6; echo "uno: $(arriba)" | tee -a $S/toque.txt
+adb exec-out screencap -p > $S/abierta.png
+adb logcat -d -s ToqueDoble > $S/tiempos_toque.txt
 adb shell "sqlite3 $DB \"select value from catalystLocalStorage where key='plantas.v1'\"" > $S/datos.json
 adb logcat -d | grep -iE "AppWidget|RemoteViews|Anfitrion|ReactNative|AndroidRuntime|Inflat|plantas" | tail -300 > $S/registro.txt
 exit 0

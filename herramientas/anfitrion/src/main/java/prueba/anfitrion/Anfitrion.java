@@ -47,6 +47,31 @@ public class Anfitrion extends Activity {
         raiz.addView(v, new FrameLayout.LayoutParams(Math.round(ancho * d), Math.round(alto * d), Gravity.CENTER));
     }
 
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        Log.i("ToqueDoble", "dedo " + e.getActionMasked() + " " + e.getEventTime());
+        return super.dispatchTouchEvent(e);
+    }
+
+    // am start --ei ritmo 200: dos toques limpios en el centro del widget separados 200 ms
+    @Override protected void onNewIntent(android.content.Intent i) {
+        super.onNewIntent(i);
+        int ritmo = i.getIntExtra("ritmo", 0);
+        if (ritmo > 0) { toque(1000); toque(1000 + ritmo); }
+    }
+
+    private void toque(int dentro) {
+        final android.view.View v = getWindow().getDecorView();
+        final long[] t = new long[1];
+        v.postDelayed(() -> { t[0] = android.os.SystemClock.uptimeMillis(); evento(v, t[0], 0); }, dentro);
+        v.postDelayed(() -> evento(v, t[0], 1), dentro + 60);
+    }
+
+    private void evento(android.view.View v, long abajo, int accion) {
+        android.view.MotionEvent e = android.view.MotionEvent.obtain(abajo, android.os.SystemClock.uptimeMillis(), accion, v.getWidth() / 2f, v.getHeight() / 2f, 0);
+        dispatchTouchEvent(e);
+        e.recycle();
+    }
+
     @Override protected void onStart() { super.onStart(); host.startListening(); }
     @Override protected void onStop() { super.onStop(); host.stopListening(); }
 }
