@@ -29,8 +29,10 @@ estado() { # nombre, días desde el último riego
   adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml $S/$1.xml >/dev/null
 }
 estado calma 0
-estado aviso aviso
 estado hoy hoy
+estado hoymon hoymon
+estado hoypot hoypot
+estado hoypeq hoypeq
 estado tarde tarde
 # Botón "Regada" en el estado con retraso
 python3 - <<'PY' > /tmp/xy

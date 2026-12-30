@@ -36,10 +36,10 @@ fs=suma(14,s(4,380,1,.4),s(2,380,2,1.9));as_=suma(10,s(3.4,380,1,2.6),s(2,380,2,
 onda('agua_esqs_atras',380,40,as_,380,11000,1,grad(0,40,[(0,'#66FFFFFF'),(.5,'#66FFFFFF'),(.7,'#00FFFFFF'),(1,'#00FFFFFF')]))
 onda('agua_esqs_frente',380,40,fs,380,8000,-1,grad(0,40,SOL(.62,.72)))
 onda('agua_esqs_linea',380,40,fs,380,8000,-1,linea=(3.5,1))
-# --- Burbujas del esqueje: zona x 210–370, y 190–390
-c='';tg=''
+# --- Burbujas del esqueje: zona x 210–370, y 180–390, y el cuello de la raíz (x 280), que une tallo y raíces
+c='<path android:pathData="M70 6V15" android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeAlpha=".85"/>';tg=''
 for i,(x,r,y,sub,dur,des) in enumerate(((140,6,186,150,5200,.0),(128,3.5,170,140,4300,.35),(14,4,120,96,4800,.6),(96,2.8,190,160,6100,.75),(150,3,150,118,3900,.5))):
-    circ=f'M{x-r} {y}a{r} {r} 0 1 1 {2*r} 0a{r} {r} 0 1 1 {-2*r} 0Z'
+    y+=10;circ=f'M{x-r} {y}a{r} {r} 0 1 1 {2*r} 0a{r} {r} 0 1 1 {-2*r} 0Z'
     c+=f'<group android:name="b{i}"><path android:name="p{i}" android:pathData="{circ}" android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeAlpha="0"/></group>'
     ini=des;L=.62 # sale en la fracción «des» y sube durante L del ciclo (si pasa del final, sigue al empezar)
     if des+L<=1: ty=[(0,0),(des,0),(des+L,-sub),(1,-sub)] if des else [(0,0),(L,-sub),(1,-sub)];al=[(0,0),(des+.08,.75),(des+L-.1,.75),(des+L,0),(1,0)] if not des else [(0,0),(des,0),(des+.08,.75),(des+L-.1,.75),(des+L,0),(1,0)]
@@ -47,7 +47,7 @@ for i,(x,r,y,sub,dur,des) in enumerate(((140,6,186,150,5200,.0),(128,3.5,170,140
         q=(1-des)/L;ty=[(0,round(-sub*q,1)),(round(des+L-1,3),-sub),(round(des+L-.99,3),0),(des,0),(1,round(-sub*q,1))];al=[(0,.75),(round(des+L-1.06,3),.75),(round(des+L-1,3),0),(des,0),(des+.08,.75),(1,.75)]
         al=[(max(0,a),b) for a,b in al]
     tg+=obj(f'b{i}',anim('',"translateY",[(round(a,3),b) for a,b in ty],dur))+obj(f'p{i}',anim('','strokeAlpha',[(round(a,3),b) for a,b in al],dur))
-guarda('agua_burbujas',160,200,c,tg)
+guarda('agua_burbujas',160,210,c,tg)
 # --- Gota: zona x 70–310, y 200–326; dos olas claras dentro de la silueta
 G='<clip-path android:pathData="M120 -196C144 -134 234 -72 234 8C234 74 184 120 120 120C56 120 6 74 6 8C6 -72 96 -134 120 -196Z"/>'
 onda('agua_gota_atras',240,126,suma(26,s(5,240,1,2.2),s(2.5,240,2,.4)),240,8000,1,grad(0,126,[(0,'#2EFFFFFF'),(1,'#0AFFFFFF')]),clip=G)
@@ -67,7 +67,7 @@ def zona(x0,y0,x1,y1,bars):
     if x0>0 or x1<380: q=f'\n<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:layoutDirection="ltr" android:baselineAligned="false" android:weightSum="380">{h(x0)}{h(x1-x0,q)}{h(380-x1)}</LinearLayout>'
     return f'\n<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:weightSum="410">{v(y0)}{v(y1-y0,q)}{v(410-y1)}</LinearLayout>'
 def pantalla(n,*z): open(f'{BASE}/layout/agua_{n}.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<!-- Generado por herramientas/widget/agua.py -->\n<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">\n<ImageView android:id="@+id/agua_imagen" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>'+''.join(z)+'\n</FrameLayout>\n')
-pantalla('esq',zona(0,160,380,216,[('agua_a0','agua_esq_atras'),('agua_b0','agua_esq_frente'),('agua_a1','agua_esq_linea')]),zona(210,190,370,390,[('agua_a2','agua_burbujas')]))
+pantalla('esq',zona(0,160,380,216,[('agua_a0','agua_esq_atras'),('agua_b0','agua_esq_frente'),('agua_a1','agua_esq_linea')]),zona(210,180,370,390,[('agua_a2','agua_burbujas')]))
 pantalla('esqs',zona(0,282,380,322,[('agua_a0','agua_esqs_atras'),('agua_b0','agua_esqs_frente'),('agua_a1','agua_esqs_linea')]))
 pantalla('gota',zona(70,200,310,326,[('agua_g0','agua_gota_atras'),('agua_g1','agua_gota_frente')]))
 pantalla('ultima',zona(160,266,220,330,[('agua_g0','agua_caida')]))
