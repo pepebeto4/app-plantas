@@ -14,7 +14,7 @@ export const NOMBRE_WIDGET = "PlantaRiego";
 
 const CLAVE_ESTRENO = "agua.estreno.v2";
 
-// El día en que se estrena esta versión (hasta medianoche) solo salen diseños con agua en movimiento.
+// El día en que se estrena esta versión (hasta medianoche) solo salen diseños con movimiento.
 async function enEstreno(): Promise<boolean> {
   try {
     const hoy = isoLocal();

@@ -44,11 +44,16 @@ Riego de plantas (2×2). Regla de `src/widget/seleccion.ts`:
 
 Los dibujos se generan con `herramientas/widget/exporta.py --img`.
 
-### Agua en movimiento
+### Movimiento
 
-Esqueje, Esqueje seco, Gota y Última gota llevan el agua animada (Android 12 o posterior). La imagen va sin superficie (`assets/widget/agua`) y encima se ponen dibujos vectoriales animados dentro de `ProgressBar` (`nativo/agua`, generado con `herramientas/widget/agua.py`). `plugins/agua.js` los añade a `react-native-android-widget` 0.26.1 antes de compilar; si se cambia de versión, el plugin avisa con un error.
+16 de los 27 diseños se mueven (Android 12 o posterior). La imagen va de fondo y encima se pone una capa, de dos tipos:
 
-El día en que se instala la 0.5.1, hasta medianoche, solo salen diseños con agua.
+- Dibujos vectoriales animados dentro de `ProgressBar`: Esqueje, Esqueje seco, Gota y Última gota (agua), Contraluz y Lámparas (luz), Jardín (luciérnagas), Planeta (destellos), Reverdecer y Lápida (hoja que cae).
+- Capas de imagen que se mecen con `layoutAnimation`: Brota, Encima, Plantado, Columpio, Rendida y Sombra. Las capas (`nativo/agua/drawable-nodpi`) las separa `exporta.py`; los fondos sin ellas están en `assets/widget/agua`.
+
+`herramientas/widget/agua.py` genera los movimientos y `plugins/agua.js` los añade a `react-native-android-widget` 0.26.1 antes de compilar; si se cambia de versión, el plugin avisa con un error.
+
+El día del estreno (`agua.estreno.v2`), hasta medianoche, solo salen diseños con movimiento.
 
 `.github/workflows/probar-widget.yml` monta el widget en un emulador y guarda capturas en la rama `capturas-widget`.
 
