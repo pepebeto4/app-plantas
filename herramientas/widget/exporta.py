@@ -181,7 +181,7 @@ def capa(v,n):
     cab,c=v['sep']
     if n not in c: return ''
     x=c[n];b=BAJA.get(v['d'],0)
-    if v['d']=='plantado' and n==3: x=f'<clipPath id="zz"><rect width="380" height="274"/></clipPath><g clip-path="url(#zz)">{x}</g>'
+    if v['d']=='plantado': x=f'<clipPath id="zz"><rect width="380" height="{279 if n==3 else 268}"/></clipPath><g clip-path="url(#zz)">{x}</g>'
     x=cab+(f'<g transform="translate(0 {b})">{x}</g>' if b else x)+'</svg>'
     if x not in capas_: capas_[x]=len(ordenc);ordenc.append(x)
     return f'capa_{capas_[x]:03d}'

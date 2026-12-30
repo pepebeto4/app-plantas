@@ -84,7 +84,7 @@ def luces(n,w,h,L):
         c+=luz(x,y,r,col).replace('<path ',f'<path android:name="l{i}" android:fillAlpha="{a}" ',1);tg+=obj(f'l{i}',anim('','fillAlpha',vaiven('',a,b,des),dur))
     guarda(n,w,h,c,tg)
 # Contraluz: el sol respira. Zona x 116–380, y 0–262, sol en (256,122)
-luces('agua_sol',264,262,[(140,122,122,'FFFDF0',.05,.6,0,5200)])
+luces('agua_sol',264,262,[(140,122,122,'FFFDF0',.0,.36,0,5200)])
 # Lámparas: cada flor a su ritmo. Zona x 0–380, y 20–300
 luces('agua_lamparas',380,280,[(223,118,104,'FFF3C4',0,.5,0,4600),(98,205,62,'FFF3C4',0,.45,.35,3900),(327,223,62,'FFF3C4',0,.45,.65,5300)])
 # Jardín: luciérnagas. Zona x 0–380, y 150–310
@@ -95,7 +95,7 @@ for i,(x,y,dx,dy,dur,des) in enumerate(((52,96,26,-34,7000,0),(124,54,-22,26,820
 guarda('agua_luciernagas',380,160,c,tg)
 # Planeta: destellos. Zona x 0–380, y 110–300
 c=tg=''
-for i,(x,y,r,dur,des) in enumerate(((24,96,9,3400,0),(78,40,7,4100,.4),(352,98,9,3700,.6),(300,30,7,4400,.2),(100,150,6,3900,.75),(286,142,6,3100,.5),(40,160,7,4700,.3),(346,160,7,4300,.9))):
+for i,(x,y,r,dur,des) in enumerate(((24,96,9,3400,0),(78,40,7,4100,.4),(352,98,9,3700,.6),(300,30,7,4400,.2),(62,180,6,3900,.75),(318,182,6,3100,.5),(40,160,7,4700,.3),(346,160,7,4300,.9))):
     k=r*.16;c+=f'<group android:name="e{i}" android:pivotX="{x}" android:pivotY="{y}" android:scaleX=".2" android:scaleY=".2"><path android:name="d{i}" android:fillAlpha="0" android:fillColor="#FFFFFF" android:pathData="M{x} {y-r}Q{x+k:.2f} {y-k:.2f} {x+r} {y}Q{x+k:.2f} {y+k:.2f} {x} {y+r}Q{x-k:.2f} {y+k:.2f} {x-r} {y}Q{x-k:.2f} {y-k:.2f} {x} {y-r}Z"/></group>'
     tg+=obj(f'e{i}',anim('','scaleX',vaiven('',.2,1,des),dur),anim('','scaleY',vaiven('',.2,1,des),dur))+obj(f'd{i}',anim('','fillAlpha',vaiven('',0,.95,des),dur))
 guarda('agua_destellos',380,190,c,tg)
