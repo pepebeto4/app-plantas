@@ -1,298 +1,143 @@
-import type { ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Alert, Pressable, ScrollView, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import type { EstadoPlanta } from "../calculo";
-import { ABONO_MAX, ABONO_MIN } from "../core/abono";
-import { fechaLegible, haceDias, isoLocal, textoDias } from "../fechas";
-import { ETIQUETA_ESTADO, ETIQUETA_LUZ, num, useTema, type Tema } from "./tema";
+import { fechaLegible, isoLocal } from "../fechas";
+import { agua, diaMesCorto, distancia, intervalo, nombres, porQue } from "../resumen";
+import { ElegirFechas } from "./ElegirFechas";
+import { Agua, Boton, BotonRedondo, colorDe, Dibujo, T, useMedidas } from "./estilo";
+
+const FUERA = { cancelable: true }; // los avisos se cierran tocando fuera o con «atrás»
 
 interface Props {
   e: EstadoPlanta;
   onVolver: () => void;
-  onRegar: (fecha: string) => void;
+  onRegar: (id: string) => void;
+  onApuntar: (fecha: string) => void;
   onDeshacer: () => void;
   onIntervalo: (dias: number | undefined) => void; // undefined = automático
   onAbonar: (fecha: string) => void;
   onDeshacerAbono: () => void;
-  onIntervaloAbono: (dias: number) => void;
 }
 
-const OPCIONES_FECHA = [
-  { etiqueta: "Hoy", dias: 0 },
-  { etiqueta: "Ayer", dias: 1 },
-  { etiqueta: "Hace 3 días", dias: 3 },
-  { etiqueta: "Hace 1 semana", dias: 7 },
-];
-
-export function Ficha({ e, onVolver, onRegar, onDeshacer, onIntervalo, onAbonar, onDeshacerAbono, onIntervaloAbono }: Props) {
-  const t = useTema();
-  const s = estilos(t);
-  const { riego, luz, especie, valoracionLuz } = e;
-  const color = t[riego.estado];
-  const historial = [...e.planta.historialRiegos].reverse();
+export function Ficha({ e, onVolver, onRegar, onApuntar, onDeshacer, onIntervalo, onAbonar, onDeshacerAbono }: Props) {
+  const m = useMedidas();
+  const c = colorDe(e.planta.id);
   const hoy = isoLocal();
-  const { abono } = e;
-  const historialAbonos = [...(e.planta.historialAbonos ?? [])].reverse();
-  const abonadoHoy = e.planta.ultimoAbono === hoy;
-  const mediaReal = mediaDias(e.planta.historialRiegos);
+  const [eligiendo, setEligiendo] = useState(false);
+  const d = e.riego.diasRestantes;
+  const [n, u] = d === null ? ["?", "sin\napuntar"] : d === 0 ? ["HOY", "le toca\nbeber"] : d < 0 ? [String(-d), d === -1 ? "día\ntarde" : "días\ntarde"] : [String(d), d === 1 ? "día para\nregar" : "días para\nregar"];
+  const dias = intervalo(e);
+  const riegos = [...e.planta.historialRiegos].reverse().slice(0, 5);
+  const todos = [...e.planta.historialRiegos].reverse();
 
-  const estadoLuz =
-    valoracionLuz.estado === "insuficiente"
-      ? "Por debajo del mínimo de la especie"
-      : valoracionLuz.estado === "justa"
-        ? "Suficiente, por debajo del ideal"
-        : "Adecuada";
+  const explicar = () =>
+    Alert.alert(`Por qué ${dias}`, porQue(e), e.riego.fijoPlanta ? [{ text: "Volver al automático", onPress: () => onIntervalo(undefined) }, { text: "Vale" }] : [{ text: "Vale" }], FUERA);
+
+  // Luz de hoy sobre una escala de 0 a 1,5 veces la ideal
+  const tope = e.especie.dliIdeal * 1.5;
+  const parte = (v: number) => Math.min(1, Math.max(0, v / tope));
+  const luz = e.valoracionLuz.estado === "insuficiente" ? "Le falta" : e.valoracionLuz.estado === "justa" ? "Va justa" : "Le llega";
+
+  const a = e.abono;
+  const abono = !a.activo ? "Descansa\nhasta marzo" : a.estado === "sin_datos" ? "Sin\napuntar" : a.estado === "hoy" ? "Le toca\nhoy" : a.estado === "atrasada" ? "Le toca\nya" : `En ${a.diasRestantes}\n${a.diasRestantes === 1 ? "día" : "días"}`;
+  const abonar = () => {
+    if (!a.activo) return Alert.alert("Abono", "En otoño e invierno no se abona. Vuelve a tocar en marzo.", [{ text: "Vale" }], FUERA);
+    if (e.planta.ultimoAbono === hoy) return Alert.alert("Abono", "Apuntado hoy.", [{ text: "Deshacer", onPress: onDeshacerAbono }, { text: "Vale" }], FUERA);
+    Alert.alert("Abono", `Toca cada ${a.intervalo} días. ¿Apunto que ${nombres(e.planta.id).el} se ha abonado hoy?`, [{ text: "No", style: "cancel" }, { text: "Abonada hoy", onPress: () => onAbonar(hoy) }], FUERA);
+  };
 
   return (
-    <ScrollView style={{ backgroundColor: t.fondo }} contentContainerStyle={s.contenido}>
-      <Pressable onPress={onVolver} hitSlop={12} accessibilityRole="button">
-        <Text style={s.volver}>‹ Plantas</Text>
-      </Pressable>
+    <View style={{ flex: 1, backgroundColor: "#F4EFFF" }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: m.e(22 + m.abajo) }}>
+        <View style={{ height: m.e(366 + m.arriba), backgroundColor: c.fondo, borderBottomLeftRadius: m.e(44), borderBottomRightRadius: m.e(44), overflow: "hidden" }}>
+          <Agua m={m} color={c.agua} alto={366 * agua(e)} />
+          <Dibujo id={e.planta.id} style={{ position: "absolute", right: -m.e(14), bottom: m.e(10), width: m.e(260), height: m.e(274) }} />
+          <BotonRedondo m={m} icono="volver" voz="Volver" onPress={onVolver} fondo="#FFFFFF" color={c.tinta} style={{ position: "absolute", left: m.e(16), top: m.e(28 + m.arriba) }} />
+          <T k={m.k} s={26} w={900} l={1.1} c={c.tinta} lineas={1} style={{ position: "absolute", left: m.e(78), right: m.e(16), top: m.e(39 + m.arriba) }}>{e.planta.nombre}</T>
+          <View style={{ position: "absolute", left: m.e(22), bottom: m.e(118) }}>
+            <T k={m.k} s={n === "HOY" ? 82 : n.length > 1 ? 122 : 158} w={900} l={0.8} c={c.tinta} style={{ letterSpacing: -5 * m.k }}>{n}</T>
+          </View>
+          <T k={m.k} s={24} w={800} l={1.04} c={c.tinta} style={{ position: "absolute", left: m.e(24), bottom: m.e(24) }}>{u}</T>
+        </View>
 
-      <View style={{ gap: 4 }}>
-        <Text style={s.titulo}>{e.planta.nombre}</Text>
-        <Text style={[s.estado, { color }]}>
-          {ETIQUETA_ESTADO[riego.estado]}
-          {riego.proximoRiego && riego.diasRestantes !== null
-            ? ` · próximo riego ${fechaLegible(riego.proximoRiego)} (${textoDias(riego.diasRestantes)})`
-            : ""}
-        </Text>
-      </View>
+        <View style={{ paddingHorizontal: m.e(14), paddingTop: m.e(18), gap: m.e(12) }}>
+          <View style={{ flexDirection: "row", gap: m.e(8) }}>
+            <Boton m={m} texto="Regar hoy" onPress={() => onRegar(e.planta.id)} fondo={c.tinta} color="#FFFFFF" style={{ flex: 1 }} />
+            <Boton m={m} texto="La regué otro día" onPress={() => setEligiendo(true)} fondo="#FFFFFF" color={c.tinta} style={{ flex: 1 }} />
+          </View>
 
-      <Seccion t={t} titulo="Registrar riego">
-        <View style={s.opciones}>
-          {OPCIONES_FECHA.map((o) => {
-            const fecha = haceDias(o.dias);
-            const hecho = e.planta.historialRiegos.includes(fecha);
-            return (
-              <Pressable
-                key={o.dias}
-                onPress={() => onRegar(fecha)}
-                disabled={hecho}
-                style={({ pressed }: { pressed: boolean }) => [
-                  s.opcion,
-                  o.dias === 0 && !hecho && { backgroundColor: t.acento, borderColor: t.acento },
-                  hecho && { opacity: 0.45 },
-                  pressed && { opacity: 0.7 },
-                ]}
-                accessibilityRole="button"
-              >
-                <Text style={[s.opcionTexto, o.dias === 0 && !hecho && { color: t.acentoTexto }]}>{o.etiqueta}</Text>
+          <View style={{ height: m.e(78), borderRadius: m.e(28), backgroundColor: "#FFFFFF", paddingLeft: m.e(20), paddingRight: m.e(14), flexDirection: "row", alignItems: "center", gap: m.e(8) }}>
+            <View style={{ flex: 1 }}>
+              <T k={m.k} s={21} w={800} l={1.15} c={c.tinta}>{dias === 1 ? "Cada día" : `Cada ${dias} días`}</T>
+              <Pressable onPress={explicar} hitSlop={12} accessibilityRole="button">
+                <T k={m.k} s={15} w={700} c={c.tinta} style={{ textDecorationLine: "underline", opacity: 0.8 }}>{`Por qué ${dias}`}</T>
               </Pressable>
-            );
-          })}
-        </View>
-        {historial.length > 0 && (
-          <Pressable onPress={onDeshacer} hitSlop={8} accessibilityRole="button">
-            <Text style={s.enlace}>Deshacer último riego ({fechaLegible(historial[0])})</Text>
-          </Pressable>
-        )}
-      </Seccion>
-
-      <Seccion t={t} titulo="Intervalo de riego">
-        <View style={s.paso}>
-          <Pressable
-            onPress={() => onIntervalo(Math.max(1, Math.round(riego.intervaloDias) - 1))}
-            style={s.paso_boton}
-            accessibilityRole="button"
-            accessibilityLabel="Un día menos"
-          >
-            <Text style={s.paso_signo}>−</Text>
-          </Pressable>
-          <View style={{ alignItems: "center", flex: 1 }}>
-            <Text style={s.paso_valor}>{Math.round(riego.intervaloDias)} días</Text>
-            <Text style={s.nota}>{riego.fijoPlanta ? "Fijado a mano" : riego.fijo ? "Fijo de la especie" : "Automático"}</Text>
+            </View>
+            <BotonRedondo m={m} icono="menos" voz="Un día menos" onPress={() => onIntervalo(Math.max(1, dias - 1))} fondo={c.fondo} color={c.tinta} />
+            <BotonRedondo m={m} icono="mas" voz="Un día más" onPress={() => onIntervalo(Math.min(60, dias + 1))} fondo={c.fondo} color={c.tinta} />
           </View>
-          <Pressable
-            onPress={() => onIntervalo(Math.min(30, Math.round(riego.intervaloDias) + 1))}
-            style={s.paso_boton}
-            accessibilityRole="button"
-            accessibilityLabel="Un día más"
-          >
-            <Text style={s.paso_signo}>+</Text>
-          </Pressable>
-        </View>
-        {riego.fijoPlanta && (
-          <Pressable onPress={() => onIntervalo(undefined)} hitSlop={8} accessibilityRole="button">
-            <Text style={s.enlace}>Volver al cálculo automático</Text>
-          </Pressable>
-        )}
-      </Seccion>
 
-      <Seccion t={t} titulo="Cómo se calcula el intervalo">
-        {riego.fijo ? (
-          <Text style={s.nota}>
-            {riego.fijoPlanta ? "Intervalo fijado a mano en esta planta" : "Intervalo fijado para la especie"}: no depende de la época, el clima ni la luz.
-          </Text>
-        ) : (
-          <>
-            <Fila t={t} etiqueta="Base de la especie en esta época" valor={`${num(riego.base)} días`} />
-            <Fila t={t} etiqueta="Clima de los últimos días" valor={`× ${num(riego.fClima, 2)}`} />
-            <Fila t={t} etiqueta="Luz que recibe" valor={`× ${num(riego.fLuz, 2)}`} />
-            <Fila t={t} etiqueta="Tamaño de maceta" valor={`× ${num(riego.fMaceta, 2)}`} />
-          </>
-        )}
-        <View style={s.separador} />
-        <Fila t={t} etiqueta="Intervalo" valor={`${num(riego.intervaloDias)} días`} fuerte />
-        <Text style={s.nota}>Señal de sed: {especie.señalSed}. Comprueba el sustrato antes de regar.</Text>
-      </Seccion>
-
-      <Seccion t={t} titulo="Abonado">
-        <Text style={[s.estado, { color: abono.estado === "atrasada" || abono.estado === "hoy" ? t.atrasada : t.texto }]}>
-          {textoEstadoAbono(abono)}
-        </Text>
-        {abono.activo && (
-          <Pressable
-            onPress={() => onAbonar(hoy)}
-            disabled={abonadoHoy}
-            style={({ pressed }: { pressed: boolean }) => [
-              s.opcion,
-              !abonadoHoy && { backgroundColor: t.acento, borderColor: t.acento },
-              abonadoHoy && { opacity: 0.45 },
-              pressed && { opacity: 0.7 },
-              { alignSelf: "flex-start" },
-            ]}
-            accessibilityRole="button"
-          >
-            <Text style={[s.opcionTexto, !abonadoHoy && { color: t.acentoTexto }]}>Abonada hoy</Text>
-          </Pressable>
-        )}
-        <View style={s.paso}>
-          <Pressable
-            onPress={() => onIntervaloAbono(Math.max(ABONO_MIN, abono.intervalo - 7))}
-            style={s.paso_boton}
-            accessibilityRole="button"
-            accessibilityLabel="Abonar con más frecuencia"
-          >
-            <Text style={s.paso_signo}>−</Text>
-          </Pressable>
-          <View style={{ alignItems: "center", flex: 1 }}>
-            <Text style={s.paso_valor}>cada {abono.intervalo} días</Text>
-            <Text style={s.nota}>Primavera y verano (marzo a septiembre)</Text>
+          <View style={{ flexDirection: "row", gap: m.e(10) }}>
+            <Pressable onPress={() => Alert.alert("Luz de hoy", `Recibe ${e.luz.dli.toFixed(1).replace(".", ",")} mol/m². Esta especie quiere entre ${String(e.especie.dliMin).replace(".", ",")} y ${String(e.especie.dliIdeal).replace(".", ",")}.\n\nSol directo: ${e.luz.horasSolEnPunto.toFixed(1).replace(".", ",")} h.`, [{ text: "Vale" }], FUERA)} accessibilityRole="button" style={{ flex: 1, height: m.e(112), borderRadius: m.e(28), backgroundColor: "#FFCF55", paddingHorizontal: m.e(18), paddingTop: m.e(15) }}>
+              <T k={m.k} s={16} w={700} c="#5A3200">Luz</T>
+              <T k={m.k} s={25} w={900} l={1.05} c="#5A3200" lineas={1} style={{ marginTop: m.e(3) }}>{luz}</T>
+              <View style={{ height: m.e(10), borderRadius: m.e(5), backgroundColor: "#FFF1C2", marginTop: m.e(14) }}>
+                <View style={{ position: "absolute", top: 0, height: m.e(10), borderRadius: m.e(5), backgroundColor: "#F09A1E", left: `${parte(e.especie.dliMin) * 100}%`, width: `${(parte(e.especie.dliIdeal) - parte(e.especie.dliMin)) * 100}%` }} />
+                <View style={{ position: "absolute", top: -m.e(5), width: m.e(20), height: m.e(20), marginLeft: -m.e(10), borderRadius: m.e(10), backgroundColor: "#5A3200", left: `${Math.max(0.06, Math.min(0.94, parte(e.luz.dli))) * 100}%` }} />
+              </View>
+            </Pressable>
+            <Pressable onPress={abonar} accessibilityRole="button" style={{ flex: 1, height: m.e(112), borderRadius: m.e(28), backgroundColor: "#D3EE6E", paddingHorizontal: m.e(18), paddingTop: m.e(15) }}>
+              <T k={m.k} s={16} w={700} c="#234A0B">Abono</T>
+              <T k={m.k} s={25} w={900} l={1.04} c="#234A0B" style={{ marginTop: m.e(3) }}>{abono}</T>
+            </Pressable>
           </View>
-          <Pressable
-            onPress={() => onIntervaloAbono(Math.min(ABONO_MAX, abono.intervalo + 7))}
-            style={s.paso_boton}
-            accessibilityRole="button"
-            accessibilityLabel="Abonar con menos frecuencia"
-          >
-            <Text style={s.paso_signo}>+</Text>
-          </Pressable>
+
+          <View style={{ minHeight: m.e(156), borderRadius: m.e(28), backgroundColor: "#FFFFFF", paddingHorizontal: m.e(20), paddingVertical: m.e(17) }}>
+            <T k={m.k} s={21} w={800} l={1.1} c={c.tinta}>Últimos riegos</T>
+            {riegos.length === 0 ? (
+              <T k={m.k} s={17} w={600} l={1.25} c={c.tinta} style={{ marginTop: m.e(14), opacity: 0.8 }}>Ninguno apuntado. Si la regaste hace poco, usa «La regué otro día».</T>
+            ) : (
+              <View style={{ flexDirection: "row", marginTop: m.e(13) }}>
+                {Array.from({ length: 5 }, (_, i) => {
+                  const f = riegos[i];
+                  if (!f) return <View key={i} style={{ flex: 1 }} />;
+                  const sep = todos[i + 1] ? distancia(todos[i + 1], f) : null;
+                  return (
+                    <Pressable
+                      key={f}
+                      disabled={i > 0}
+                      onPress={() => Alert.alert(`Riego del ${fechaLegible(f)}`, "Es el último apuntado.", [{ text: "Borrarlo", style: "destructive", onPress: onDeshacer }, { text: "Dejarlo", style: "cancel" }], FUERA)}
+                      accessibilityLabel={`Riego del ${fechaLegible(f)}`}
+                      style={{ flex: 1, alignItems: "center" }}
+                    >
+                      <Svg width={m.e(30)} height={m.e(38)} viewBox="0 0 30 38">
+                        <Path d="M15 1C19 10 29 16 29 25A14 13 0 0 1 1 25C1 16 11 10 15 1Z" fill={i === 0 ? "#2E8BEF" : "#9CCBFA"} />
+                      </Svg>
+                      <T k={m.k} s={15} w={800} c={c.tinta} style={{ marginTop: m.e(3) }}>{diaMesCorto(f)}</T>
+                      <T k={m.k} s={14} w={600} l={1.1} c={c.tinta} style={{ opacity: 0.75 }}>{sep === null ? "" : sep === 1 ? "1 día" : `${sep} días`}</T>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+          </View>
         </View>
-        {historialAbonos.length > 0 && (
-          <Pressable onPress={onDeshacerAbono} hitSlop={8} accessibilityRole="button">
-            <Text style={s.enlace}>Deshacer último abonado ({fechaLegible(historialAbonos[0])})</Text>
-          </Pressable>
-        )}
-      </Seccion>
-
-      <Seccion t={t} titulo="Luz hoy">
-        <Fila t={t} etiqueta="Luz diaria (DLI)" valor={`${num(luz.dli)} mol/m²`} fuerte />
-        <Fila t={t} etiqueta="Rango de la especie" valor={`${num(especie.dliMin)}–${num(especie.dliIdeal)}`} />
-        <Fila t={t} etiqueta="Nivel" valor={ETIQUETA_LUZ[e.nivel]} />
-        <Fila t={t} etiqueta="Máximo estimado" valor={`${Math.round(luz.luxMediodia).toLocaleString("es-ES")} lux`} />
-        <Fila t={t} etiqueta="Sol directo sobre la planta" valor={`${num(luz.horasSolEnPunto)} h`} />
-        <Text style={[s.nota, valoracionLuz.estado === "insuficiente" && { color: t.atrasada }]}>{estadoLuz}.</Text>
-      </Seccion>
-
-      <Seccion t={t} titulo="Historial de riegos">
-        {mediaReal !== null && <Fila t={t} etiqueta="Media real entre riegos" valor={`${num(mediaReal)} días`} fuerte />}
-        {historial.length === 0 ? (
-          <Text style={s.nota}>Sin riegos registrados.</Text>
-        ) : (
-          historial.slice(0, 12).map((f, i) => {
-            const anterior = historial[i + 1];
-            const separacion = anterior
-              ? Math.round((Date.parse(f) - Date.parse(anterior)) / 86400000)
-              : null;
-            return (
-              <Fila
-                key={f}
-                t={t}
-                etiqueta={f === hoy ? "Hoy" : fechaLegible(f)}
-                valor={separacion !== null ? `${separacion} d después` : ""}
-              />
-            );
-          })
-        )}
-      </Seccion>
-    </ScrollView>
-  );
-}
-
-function mediaDias(fechas: string[]): number | null {
-  if (fechas.length < 2) return null;
-  const orden = [...fechas].sort();
-  const dias = (Date.parse(orden[orden.length - 1]) - Date.parse(orden[0])) / 86400000;
-  return dias / (orden.length - 1);
-}
-
-function textoEstadoAbono(a: EstadoPlanta["abono"]): string {
-  if (a.estado === "parado")
-    return `Parado en otoño e invierno. Se reanuda el ${a.proximo ? fechaLegible(a.proximo) : "1 de marzo"}.`;
-  if (a.estado === "sin_datos") return "Sin abonados registrados. Anota el último para empezar el calendario.";
-  const cuando = a.diasRestantes !== null ? textoDias(a.diasRestantes) : "";
-  if (a.estado === "atrasada") return `Abono atrasado: tocaba ${cuando}.`;
-  if (a.estado === "hoy") return "Toca abonar hoy.";
-  return `Próximo abonado ${a.proximo ? fechaLegible(a.proximo) : ""} (${cuando}).`;
-}
-
-function Seccion({ t, titulo, children }: { t: Tema; titulo: string; children: ReactNode }) {
-  return (
-    <View style={{ backgroundColor: t.superficie, borderRadius: 14, padding: 16, gap: 10 }}>
-      <Text style={{ color: t.tenue, fontSize: 12, fontWeight: "600", letterSpacing: 0.6, textTransform: "uppercase" }}>
-        {titulo}
-      </Text>
-      {children}
+      </ScrollView>
+      {eligiendo && (
+        <ElegirFechas
+          titulo="¿Qué día bebió?"
+          hoy={hoy}
+          pasado
+          fondo={c.fondo}
+          tinta={c.tinta}
+          onCerrar={() => setEligiendo(false)}
+          onElegir={(f) => {
+            setEligiendo(false);
+            onApuntar(f);
+          }}
+        />
+      )}
     </View>
   );
 }
-
-function Fila({ t, etiqueta, valor, fuerte }: { t: Tema; etiqueta: string; valor: string; fuerte?: boolean }) {
-  return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
-      <Text style={{ color: fuerte ? t.texto : t.tenue, fontSize: 15, flex: 1 }}>{etiqueta}</Text>
-      <Text
-        style={{
-          color: t.texto,
-          fontSize: 15,
-          fontWeight: fuerte ? "700" : "500",
-          fontVariant: ["tabular-nums"],
-        }}
-      >
-        {valor}
-      </Text>
-    </View>
-  );
-}
-
-const estilos = (t: Tema) =>
-  StyleSheet.create({
-    contenido: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 48, gap: 14 },
-    volver: { color: t.acento, fontSize: 17, paddingVertical: 4 },
-    titulo: { color: t.texto, fontSize: 30, fontWeight: "700", letterSpacing: -0.4 },
-    estado: { fontSize: 15, fontWeight: "600" },
-    opciones: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    opcion: {
-      borderWidth: 1,
-      borderColor: t.linea,
-      borderRadius: 999,
-      paddingHorizontal: 14,
-      paddingVertical: 9,
-    },
-    opcionTexto: { color: t.texto, fontSize: 14, fontWeight: "600" },
-    enlace: { color: t.tenue, fontSize: 14, textDecorationLine: "underline" },
-    paso: { flexDirection: "row", alignItems: "center", gap: 12 },
-    paso_boton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: t.linea,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    paso_signo: { color: t.texto, fontSize: 24, fontWeight: "500", lineHeight: 26 },
-    paso_valor: { color: t.texto, fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] },
-    separador: { height: StyleSheet.hairlineWidth, backgroundColor: t.linea },
-    nota: { color: t.tenue, fontSize: 13, lineHeight: 18 },
-  });

@@ -1,17 +1,20 @@
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as Notifications from "expo-notifications";
-import { Alert, AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { Alert, AppState, BackHandler, Linking, Platform, StyleSheet, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { calcularEstados } from "./src/calculo";
+import { UBICACION } from "./src/core/datos-iniciales";
+import { sunPosition } from "./src/core/solar";
 import type { Plant } from "./src/core/types";
+import { AJUSTES_INICIALES, cargarAjustes, guardarAjustes, type Ajustes } from "./src/data/ajustes";
 import { procesarRespuesta } from "./src/data/acciones";
 import {
   cargarPlantas,
   deshacerUltimoAbono,
+  deshacerRiego,
   deshacerUltimoRiego,
   fijarIntervalo,
-  fijarIntervaloAbono,
   guardarPlantas,
   registrarAbono,
   registrarRiego,
@@ -19,20 +22,27 @@ import {
 import { reprogramarAvisos } from "./src/data/avisos";
 import { climaActual, type EstadoClima } from "./src/data/clima";
 import { isoLocal } from "./src/fechas";
-import { Cuarto } from "./src/ui/Cuarto";
+import { sumar } from "./src/resumen";
+import { Calendario } from "./src/ui/Calendario";
+import { Cuarto, type Momento } from "./src/ui/Cuarto";
+import type { Seccion } from "./src/ui/estilo";
 import { Ficha } from "./src/ui/Ficha";
-import { Lista } from "./src/ui/Lista";
-import { useTema } from "./src/ui/tema";
+import { Regar } from "./src/ui/Regar";
+import { Riegos } from "./src/ui/Riegos";
+import { Viaje } from "./src/ui/Viaje";
 import { actualizarWidget } from "./src/widget/tarea";
 
 export default function App() {
-  const t = useTema();
   const [plantas, setPlantas] = useState<Plant[] | null>(null);
   const [clima, setClima] = useState<EstadoClima | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [abierta, setAbierta] = useState<string | null>(null);
-  const [pestana, setPestana] = useState<"cuarto" | "riegos">("cuarto");
-  const [seleccion, setSeleccion] = useState<string | null>(null);
+  const [seccion, setSeccion] = useState<Seccion>("cuarto");
+  const [abierta, setAbierta] = useState<string | null>(null); // ficha
+  const [regando, setRegando] = useState<string | null>(null);
+  const [viajando, setViajando] = useState(false);
+  const [seleccion, setSeleccion] = useState<string | null>(null); // planta tocada en el cuarto
+  const [momento, setMomento] = useState<Momento>(momentoAhora);
+  const [ajustes, setAjustes] = useState<Ajustes>(AJUSTES_INICIALES);
   const [dia, setDia] = useState(isoLocal());
   const [pendienteAtajo, setPendienteAtajo] = useState(false);
 
@@ -44,6 +54,7 @@ export default function App() {
 
   useEffect(() => {
     cargarPlantas().then(setPlantas);
+    cargarAjustes().then(setAjustes);
     refrescarClima(false);
     // Al volver a la app: recalcular el día y refrescar el clima si está viejo
     const sub = AppState.addEventListener("change", (estado) => {
@@ -51,6 +62,7 @@ export default function App() {
         // El widget puede haber registrado un riego mientras la app estaba en segundo plano
         cargarPlantas().then(setPlantas);
         setDia(isoLocal());
+        setMomento(momentoAhora());
         refrescarClima(false);
       }
     });
@@ -100,9 +112,30 @@ export default function App() {
     });
   }, []);
 
-  const actual = estados.find((e) => e.planta.id === abierta);
+  const ajustar = useCallback((cambio: Partial<Ajustes>) => {
+    setAjustes((prev) => {
+      const nuevos = { ...prev, ...cambio };
+      guardarAjustes(nuevos);
+      return nuevos;
+    });
+  }, []);
 
-  const regarHoy = (id: string) => actualizar((p) => registrarRiego(p, id, isoLocal()));
+  // El gesto de volver atrás cierra lo último que se abrió
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (regando) setRegando(null);
+      else if (abierta) setAbierta(null);
+      else if (viajando) setViajando(false);
+      else if (seccion === "cuarto" && seleccion) setSeleccion(null);
+      else if (seccion !== "cuarto") setSeccion("cuarto");
+      else return false;
+      return true;
+    });
+    return () => sub.remove();
+  }, [regando, abierta, viajando, seccion, seleccion]);
+
+  const actual = estados.find((e) => e.planta.id === abierta);
+  const enRiego = estados.find((e) => e.planta.id === regando);
 
   // Riega la planta más urgente cuando se pulsa el atajo del icono; espera a tener datos y clima
   useEffect(() => {
@@ -120,72 +153,71 @@ export default function App() {
       { text: "Vale" },
     ]);
   }, [pendienteAtajo, plantas, cargando, estados, actualizar]);
-  const pendientes = estados.filter((e) => e.riego.estado === "atrasada" || e.riego.estado === "hoy").length;
+
+  const oscura = !enRiego && !actual && !viajando && (seccion !== "cuarto" || (momento === "noche" && !seleccion));
+  const tapado = Boolean(enRiego || actual || viajando || seccion !== "cuarto");
+  const hoy = isoLocal();
+  const viaje = ajustes.viaje && ajustes.viaje.vuelta > hoy && ajustes.viaje.ida > hoy ? ajustes.viaje : { ida: sumar(hoy, 1), vuelta: sumar(hoy, 8) };
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: t.fondo }} edges={["top", "left", "right", "bottom"]}>
-        <StatusBar style="auto" />
-        {actual ? (
-          <Ficha
-            e={actual}
-            onVolver={() => setAbierta(null)}
-            onRegar={(fecha) => actualizar((p) => registrarRiego(p, actual.planta.id, fecha))}
-            onDeshacer={() => actualizar((p) => deshacerUltimoRiego(p, actual.planta.id))}
-            onIntervalo={(dias) => actualizar((p) => fijarIntervalo(p, actual.planta.id, dias))}
-            onAbonar={(fecha) => actualizar((p) => registrarAbono(p, actual.planta.id, fecha))}
-            onDeshacerAbono={() => actualizar((p) => deshacerUltimoAbono(p, actual.planta.id))}
-            onIntervaloAbono={(dias) => actualizar((p) => fijarIntervaloAbono(p, actual.planta.id, dias))}
-          />
-        ) : (
-          <>
-            {/* El cuarto se vuelve a crear al volver a la pestaña: un WebView oculto pierde el contexto WebGL en iOS */}
-            {pestana === "cuarto" && (
-              <View style={{ flex: 1 }}>
-                <Cuarto
-                  estados={estados}
-                  seleccion={seleccion}
-                  onSeleccionar={setSeleccion}
-                  onRegar={regarHoy}
-                  onAbrirFicha={setAbierta}
-                />
-              </View>
-            )}
-            {pestana === "riegos" && (
-              <Lista
-                estados={estados}
-                clima={clima}
-                cargando={cargando || !plantas}
-                onRefrescar={() => refrescarClima(true)}
-                onAbrir={setAbierta}
-                onRegar={regarHoy}
-              />
-            )}
-            <View style={[barra.contenedor, { borderTopColor: t.linea, backgroundColor: t.fondo }]}>
-              {([
-                ["cuarto", "Cuarto"],
-                ["riegos", pendientes ? `Riegos · ${pendientes}` : "Riegos"],
-              ] as const).map(([id, texto]) => (
-                <Pressable
-                  key={id}
-                  onPress={() => setPestana(id)}
-                  style={barra.boton}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: pestana === id }}
-                >
-                  <Text style={[barra.texto, { color: pestana === id ? t.acento : t.tenue }]}>{texto}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </>
-        )}
-      </SafeAreaView>
+      <StatusBar style={oscura ? "light" : "dark"} />
+      {/* El cuarto sigue montado debajo de las demás pantallas: así no se vuelve a cargar la escena */}
+      <View style={StyleSheet.absoluteFill} importantForAccessibility={tapado ? "no-hide-descendants" : "auto"}>
+        <Cuarto
+          estados={estados}
+          momento={momento}
+          onMomento={setMomento}
+          pared={ajustes.pared}
+          onPared={(pared) => ajustar({ pared })}
+          seleccion={seleccion}
+          onSeleccionar={setSeleccion}
+          onRegar={setRegando}
+          onFicha={setAbierta}
+          onIr={setSeccion}
+        />
+      </View>
+      {tapado && (
+        <View style={StyleSheet.absoluteFill}>
+          {enRiego ? (
+            <Regar
+              key={enRiego.planta.id}
+              e={enRiego}
+              onRegada={() => actualizar((p) => registrarRiego(p, enRiego.planta.id, isoLocal()))}
+              onDeshacer={() => actualizar((p) => deshacerRiego(p, enRiego.planta.id, isoLocal()))}
+              onCerrar={() => {
+                setRegando(null);
+                setSeleccion(null);
+              }}
+            />
+          ) : actual ? (
+            <Ficha
+              e={actual}
+              onVolver={() => setAbierta(null)}
+              onRegar={setRegando}
+              onApuntar={(fecha) => actualizar((p) => registrarRiego(p, actual.planta.id, fecha))}
+              onDeshacer={() => actualizar((p) => deshacerUltimoRiego(p, actual.planta.id))}
+              onIntervalo={(dias) => actualizar((p) => fijarIntervalo(p, actual.planta.id, dias))}
+              onAbonar={(fecha) => actualizar((p) => registrarAbono(p, actual.planta.id, fecha))}
+              onDeshacerAbono={() => actualizar((p) => deshacerUltimoAbono(p, actual.planta.id))}
+            />
+          ) : viajando ? (
+            <Viaje estados={estados} viaje={viaje} onViaje={(v) => ajustar({ viaje: v })} />
+          ) : seccion === "riegos" ? (
+            <Riegos estados={estados} onRegar={setRegando} onFicha={setAbierta} onIr={setSeccion} />
+          ) : (
+            <Calendario estados={estados} onFicha={setAbierta} onViaje={() => setViajando(true)} onIr={setSeccion} />
+          )}
+        </View>
+      )}
     </SafeAreaProvider>
   );
 }
 
-const barra = StyleSheet.create({
-  contenedor: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth },
-  boton: { flex: 1, alignItems: "center", paddingVertical: 12 },
-  texto: { fontSize: 15, fontWeight: "600" },
-});
+// Día, tarde o noche según el sol de Bormujos a esta hora
+function momentoAhora(): Momento {
+  const ahora = new Date();
+  const alto = sunPosition(ahora, UBICACION.lat, UBICACION.lon).altitud;
+  if (alto < -4) return "noche";
+  return alto < 14 && ahora.getHours() >= 12 ? "tarde" : "dia";
+}

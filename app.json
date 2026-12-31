@@ -2,10 +2,10 @@
   "expo": {
     "name": "Plantas",
     "slug": "app-plantas",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "android": {
       "package": "com.plantasbormujos.riego",
       "adaptiveIcon": {
@@ -14,6 +14,17 @@
       }
     },
     "plugins": [
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Gabarito-SemiBold.ttf",
+            "./assets/fonts/Gabarito-Bold.ttf",
+            "./assets/fonts/Gabarito-ExtraBold.ttf",
+            "./assets/fonts/Gabarito-Black.ttf"
+          ]
+        }
+      ],
       [
         "expo-notifications",
         {

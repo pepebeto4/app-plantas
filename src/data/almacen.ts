@@ -61,12 +61,21 @@ export function deshacerUltimoRiego(plantas: Plant[], id: string): Plant[] {
   });
 }
 
+// Quita el riego de una fecha concreta, si está apuntado.
+export function deshacerRiego(plantas: Plant[], id: string, fecha: string): Plant[] {
+  return plantas.map((p) => {
+    if (p.id !== id) return p;
+    const historial = p.historialRiegos.filter((f) => f !== fecha);
+    return { ...p, historialRiegos: historial, ultimoRiego: historial[historial.length - 1] };
+  });
+}
+
 // Intervalo de riego fijado a mano. undefined vuelve al cálculo automático.
 export function fijarIntervalo(plantas: Plant[], id: string, dias: number | undefined): Plant[] {
   return plantas.map((p) => {
     if (p.id !== id) return p;
     const { intervaloManual: _ignorado, ...resto } = p;
-    return dias === undefined ? resto : { ...resto, intervaloManual: Math.min(30, Math.max(1, Math.round(dias))) };
+    return dias === undefined ? resto : { ...resto, intervaloManual: Math.min(60, Math.max(1, Math.round(dias))) };
   });
 }
 

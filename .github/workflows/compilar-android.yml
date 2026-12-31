@@ -46,7 +46,7 @@ jobs:
           SPEC=$(node -p "(require('./package.json').dependencies || {}).expo || 'latest'")
           echo "Versión de Expo: $SPEC"
           npm install "expo@$SPEC"
-          npx expo install react react-native expo-status-bar expo-notifications expo-task-manager expo-system-ui @react-native-async-storage/async-storage react-native-safe-area-context react-native-webview
+          npx expo install react react-native expo-status-bar expo-notifications expo-task-manager expo-system-ui @react-native-async-storage/async-storage react-native-safe-area-context react-native-webview react-native-svg expo-font
           npx expo install typescript @types/react -- --save-dev
           npm install three@0.128.0 react-native-android-widget@0.26.1
           node scripts/generar-escena.js
