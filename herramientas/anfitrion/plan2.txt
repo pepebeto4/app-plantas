@@ -1,0 +1,16 @@
+ojos_mon2 1798617900 monstera 2 23
+ojos_esp1 1798617900 espatifilo 1 5
+estanque_pot2 1798617900 poto 2 11
+estanque_are1 1798617900 areca 1 4
+lunas_len2 1798617900 lengua 2 5
+lunas_esp1 1798617900 espatifilo 1 3
+cartel_pot2 1798617900 poto 2 12
+cartel_mon1 1798617900 monstera 1 1
+abeja_esp2 1798617900 espatifilo 2 4
+abeja_len1 1798617900 lengua 1 1
+solar_are2 1798617900 areca 2 13
+tintas_peq1 1798617900 poto-balda 1 1
+onda_mon2 1798617900 monstera 2 15
+raiz_pot1 1798617900 poto 1 7
+celulas_len2 1798617900 lengua 2 12
+ojos_peq1 1798617900 poto-balda 1 7

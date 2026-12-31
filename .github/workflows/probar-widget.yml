@@ -73,7 +73,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: false
-          script: bash herramientas/anfitrion/app.sh
+          script: bash herramientas/anfitrion/fijos.sh
 
       - name: Guardar capturas
         if: always()

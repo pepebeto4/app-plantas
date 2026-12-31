@@ -19,6 +19,9 @@ export function crearWidget(sel: Seleccion, info: { width: number; height: numbe
   const c = componer(sel, turno, soloAgua);
   const { w, h } = medidas(info.width || 180, info.height || 194);
   const y = h / LIENZO.alto;
+  const x = w / LIENZO.ancho;
+  // Botón a lo ancho: vale toda la franja de abajo. Botón a un lado: solo su esquina, para no apuntar riegos sin querer.
+  const izq = c.boton && c.boton[0] > 40 ? c.boton[0] - 12 : 0;
   // El agua se mueve desde Android 12 y si el dibujo llena el widget; si no, va la versión quieta.
   const agua = Number(Platform.Version) >= 31 && w === info.width && h === info.height ? c.agua : undefined;
   return (
@@ -32,12 +35,12 @@ export function crearWidget(sel: Seleccion, info: { width: number; height: numbe
         <ImageWidget image={agua && agua[0] >= 0 ? IMAGENES_AGUA[agua[0]] : IMAGENES[c.imagen]} imageWidth={w} imageHeight={h} radius={RADIO} resizeMode="stretch" style={{ width: w, height: h }} />
         <SvgWidget svg={svgTextos(c, Math.round(w), Math.round(h))} style={{ width: w, height: h }} />
         {sel.tipo === "planta" && c.boton && (
-          <FlexWidget style={{ width: w, height: h, flexDirection: "column", justifyContent: "flex-end" }}>
+          <FlexWidget style={{ width: w, height: h, flexDirection: "column", justifyContent: "flex-end", alignItems: "flex-end" }}>
             <FlexWidget
               clickAction="REGAR"
               clickActionData={{ id: sel.id }}
               accessibilityLabel={`Marcar ${sel.nombre} como regada`}
-              style={{ width: w, height: (LIENZO.alto - c.boton[1] + 6) * y }}
+              style={{ width: w - izq * x, height: (LIENZO.alto - c.boton[1] + 6) * y }}
             />
           </FlexWidget>
         )}
