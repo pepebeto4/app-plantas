@@ -9,6 +9,7 @@ interface Props {
   onRegar: (id: string) => void;
   onFicha: (id: string) => void;
   onIr: (s: Seccion) => void;
+  onCopia: () => void;
 }
 
 export function cifra(d: number | null): [string, string] {
@@ -18,7 +19,7 @@ export function cifra(d: number | null): [string, string] {
   return [String(d), d === 1 ? "día" : "días"];
 }
 
-export function Riegos({ estados, onRegar, onFicha, onIr }: Props) {
+export function Riegos({ estados, onRegar, onFicha, onIr, onCopia }: Props) {
   const m = useMedidas();
   const [titulo, texto] = titularRiegos(estados, isoLocal());
   const [primera, ...resto] = estados;
@@ -36,6 +37,7 @@ export function Riegos({ estados, onRegar, onFicha, onIr }: Props) {
             </View>
           ))}
           {anchos.map((e) => <Cuadro key={e.planta.id} m={m} e={e} onFicha={onFicha} ancho />)}
+          <Boton m={m} texto="Copia de seguridad" onPress={onCopia} fondo="#1C5A4F" color="#FFFFFF" style={{ marginTop: m.e(2), marginBottom: m.e(10) }} />
         </View>
       </ScrollView>
       <Nav m={m} activa="riegos" color="#FFFFFF" onIr={onIr} />

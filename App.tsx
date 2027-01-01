@@ -6,10 +6,13 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { calcularEstados } from "./src/calculo";
 import { UBICACION } from "./src/core/datos-iniciales";
 import { sunPosition } from "./src/core/solar";
+import { apuntarCuidado, borrarCuidado } from "./src/core/cuidados";
+import { APLAZA, marcarHumeda } from "./src/core/humedad";
 import type { Plant } from "./src/core/types";
 import { AJUSTES_INICIALES, cargarAjustes, guardarAjustes, type Ajustes } from "./src/data/ajustes";
 import { procesarRespuesta } from "./src/data/acciones";
 import {
+  cambiarPlanta,
   cargarPlantas,
   deshacerUltimoAbono,
   deshacerRiego,
@@ -21,8 +24,9 @@ import {
 } from "./src/data/almacen";
 import { reprogramarAvisos } from "./src/data/avisos";
 import { climaActual, type EstadoClima } from "./src/data/clima";
+import { elegirCopia, guardarCopia } from "./src/data/copia";
 import { isoLocal } from "./src/fechas";
-import { sumar } from "./src/resumen";
+import { diaMes, sumar, textoHumeda } from "./src/resumen";
 import { Calendario } from "./src/ui/Calendario";
 import { Cuarto, type Momento } from "./src/ui/Cuarto";
 import type { Seccion } from "./src/ui/estilo";
@@ -134,6 +138,42 @@ export default function App() {
     return () => sub.remove();
   }, [regando, abierta, viajando, seccion, seleccion]);
 
+  // Tocaba, pero la tierra sigue mojada: se aplaza y, si se repite, aprende
+  const humeda = (id: string) => {
+    const e = estados.find((x) => x.planta.id === id);
+    if (!e) return;
+    const nueva = marcarHumeda(e.planta, isoLocal());
+    actualizar((p) => cambiarPlanta(p, id, () => nueva));
+    setRegando(null);
+    Alert.alert("Aún está húmeda", textoHumeda(e, nueva.ajuste ?? 0, isoLocal(), APLAZA), [
+      { text: "Deshacer", onPress: () => actualizar((p) => cambiarPlanta(p, id, () => e.planta)) },
+      { text: "Vale" },
+    ], { cancelable: true });
+  };
+
+  const copia = () => {
+    const falla = (que: string) => () => Alert.alert("Copia de seguridad", que);
+    const recuperar = async () => {
+      const c = await elegirCopia();
+      if (!c || !plantas) return;
+      const antes = { plantas, ajustes };
+      const poner = (x: typeof antes) => {
+        actualizar((p) => p.map((q) => x.plantas.find((n) => n.id === q.id) ?? q));
+        ajustar(x.ajustes);
+      };
+      const n = c.plantas.reduce((s, p) => s + p.historialRiegos.length, 0);
+      Alert.alert("Recuperar la copia", `Es del ${diaMes(c.fecha)} y tiene ${n} ${n === 1 ? "riego" : "riegos"}. Sustituye lo que hay ahora.`, [
+        { text: "No", style: "cancel" },
+        { text: "Recuperar", onPress: () => { poner(c); Alert.alert("Copia recuperada", "Todo está como el día en que la guardaste.", [{ text: "Deshacer", onPress: () => poner(antes) }, { text: "Vale" }], { cancelable: true }); } },
+      ], { cancelable: true });
+    };
+    Alert.alert("Copia de seguridad", "Un archivo con los riegos, los abonos, los cuidados y los ajustes. Guárdalo en Drive o envíatelo.", [
+      { text: "Cerrar", style: "cancel" },
+      { text: "Recuperar", onPress: () => { recuperar().catch(falla("Ese archivo no es una copia de Plantas.")); } },
+      { text: "Guardar copia", onPress: () => { if (plantas) guardarCopia(plantas, ajustes).catch(falla("No se ha podido crear el archivo.")); } },
+    ], { cancelable: true });
+  };
+
   const actual = estados.find((e) => e.planta.id === abierta);
   const enRiego = estados.find((e) => e.planta.id === regando);
 
@@ -175,6 +215,8 @@ export default function App() {
           onRegar={setRegando}
           onFicha={setAbierta}
           onIr={setSeccion}
+          lluvia={Boolean(clima?.lluvia && !clima.desactualizado)}
+          tapado={tapado}
         />
       </View>
       {tapado && (
@@ -185,6 +227,7 @@ export default function App() {
               e={enRiego}
               onRegada={() => actualizar((p) => registrarRiego(p, enRiego.planta.id, isoLocal()))}
               onDeshacer={() => actualizar((p) => deshacerRiego(p, enRiego.planta.id, isoLocal()))}
+              onHumeda={() => humeda(enRiego.planta.id)}
               onCerrar={() => {
                 setRegando(null);
                 setSeleccion(null);
@@ -200,11 +243,13 @@ export default function App() {
               onIntervalo={(dias) => actualizar((p) => fijarIntervalo(p, actual.planta.id, dias))}
               onAbonar={(fecha) => actualizar((p) => registrarAbono(p, actual.planta.id, fecha))}
               onDeshacerAbono={() => actualizar((p) => deshacerUltimoAbono(p, actual.planta.id))}
+              onHumeda={humeda}
+              onCuidado={(tipo, hecho) => actualizar((p) => cambiarPlanta(p, actual.planta.id, (q) => (hecho ? apuntarCuidado : borrarCuidado)(q, tipo, isoLocal())))}
             />
           ) : viajando ? (
             <Viaje estados={estados} viaje={viaje} onViaje={(v) => ajustar({ viaje: v })} />
           ) : seccion === "riegos" ? (
-            <Riegos estados={estados} onRegar={setRegando} onFicha={setAbierta} onIr={setSeccion} />
+            <Riegos estados={estados} onRegar={setRegando} onFicha={setAbierta} onIr={setSeccion} onCopia={copia} />
           ) : (
             <Calendario estados={estados} onFicha={setAbierta} onViaje={() => setViajando(true)} onIr={setSeccion} />
           )}

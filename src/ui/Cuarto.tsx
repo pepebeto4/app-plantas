@@ -15,7 +15,12 @@ const MOMENTOS: { id: Momento; nombre: string; tinta: string; fondo: string }[] 
 ];
 export const PAREDES = ["#2F9C8F", "#FF9D7A", "#B9A6FF", "#2F56C6", "#FFF7EA"];
 
+// Cuánto se mustia en el cuarto: nada hasta que le toca, algo ese día y cada vez más si va tarde
+const sed = (d: number | null) => (d === null || d > 0 ? 0 : Math.min(1, 0.22 + -d * 0.14));
+
 interface Props {
+  lluvia: boolean; // llueve ahora en Bormujos
+  tapado: boolean; // hay otra pantalla encima: la escena se para
   estados: EstadoPlanta[];
   momento: Momento;
   onMomento: (m: Momento) => void;
@@ -36,8 +41,8 @@ export function Cuarto(p: Props) {
   const html = useMemo(() => htmlEscena(momento.fondo), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const datos = useMemo(
-    () => JSON.stringify({ momento: p.momento, pared: PAREDES[p.pared % PAREDES.length], seleccion: p.seleccion, centro: (346 + m.arriba) / m.alto, centroPlanta: (300 + m.arriba / 2) / m.alto }),
-    [p.momento, p.pared, p.seleccion, m.arriba, m.alto],
+    () => JSON.stringify({ momento: p.momento, pared: PAREDES[p.pared % PAREDES.length], seleccion: p.seleccion, lluvia: p.lluvia, parado: p.tapado, sed: Object.fromEntries(p.estados.map((e) => [e.planta.id, sed(e.riego.diasRestantes)])), centro: (346 + m.arriba) / m.alto, centroPlanta: (300 + m.arriba / 2) / m.alto }),
+    [p.momento, p.pared, p.seleccion, p.lluvia, p.tapado, p.estados, m.arriba, m.alto],
   );
   useEffect(() => {
     if (lista) web.current?.injectJavaScript(`window.recibir(${datos});true;`);

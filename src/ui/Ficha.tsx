@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import type { EstadoPlanta } from "../calculo";
+import type { TipoCuidado } from "../core/types";
 import { fechaLegible, isoLocal } from "../fechas";
 import { agua, diaMesCorto, distancia, intervalo, nombres, porQue } from "../resumen";
 import { ElegirFechas } from "./ElegirFechas";
@@ -18,9 +19,19 @@ interface Props {
   onIntervalo: (dias: number | undefined) => void; // undefined = automático
   onAbonar: (fecha: string) => void;
   onDeshacerAbono: () => void;
+  onHumeda: (id: string) => void;
+  onCuidado: (tipo: TipoCuidado, hecho: boolean) => void; // false = borra el de hoy
 }
 
-export function Ficha({ e, onVolver, onRegar, onApuntar, onDeshacer, onIntervalo, onAbonar, onDeshacerAbono }: Props) {
+const CUIDADO: Record<TipoCuidado, { nombre: string; que: string; como: string; fondo: string; tinta: string }> = {
+  girar: { nombre: "Girar", que: "ha girado", como: "Un cuarto de vuelta, para que no crezca torcida hacia la ventana.", fondo: "#9DC2FF", tinta: "#10235E" },
+  limpiar: { nombre: "Limpiar", que: "se han limpiado las hojas", como: "Un paño húmedo por las hojas. Con polvo aprovecha menos la luz.", fondo: "#7FE3D4", tinta: "#0A4A4C" },
+  trasplantar: { nombre: "Trasplantar", que: "se ha trasplantado", como: "Una maceta dos dedos más ancha y tierra nueva, entre marzo y junio.", fondo: "#FFB9A8", tinta: "#5A0F2E" },
+};
+const cuando = (dias: number | null) => (dias === null ? "Sin\napuntar" : dias <= 0 ? "Toca\nya" : dias === 1 ? "Mañana" : dias < 60 ? `En ${dias}\ndías` : dias < 720 ? `En ${Math.round(dias / 30)}\nmeses` : `En ${Math.round(dias / 365)}\naños`);
+const cada = (n: number) => (n >= 365 ? `cada ${Math.round(n / 365)} años` : `cada ${n} días`);
+
+export function Ficha({ e, onVolver, onRegar, onApuntar, onDeshacer, onIntervalo, onAbonar, onDeshacerAbono, onHumeda, onCuidado }: Props) {
   const m = useMedidas();
   const c = colorDe(e.planta.id);
   const hoy = isoLocal();
@@ -32,7 +43,7 @@ export function Ficha({ e, onVolver, onRegar, onApuntar, onDeshacer, onIntervalo
   const todos = [...e.planta.historialRiegos].reverse();
 
   const explicar = () =>
-    Alert.alert(`Por qué ${dias}`, porQue(e), e.riego.fijoPlanta ? [{ text: "Volver al automático", onPress: () => onIntervalo(undefined) }, { text: "Vale" }] : [{ text: "Vale" }], FUERA);
+    Alert.alert(`Por qué ${dias}`, porQue(e), e.riego.fijoPlanta || e.riego.ajuste ? [{ text: e.riego.fijoPlanta ? "Volver al automático" : "Quitar ese ajuste", onPress: () => onIntervalo(undefined) }, { text: "Vale" }] : [{ text: "Vale" }], FUERA);
 
   // Luz de hoy sobre una escala de 0 a 1,5 veces la ideal
   const tope = e.especie.dliIdeal * 1.5;
@@ -45,6 +56,12 @@ export function Ficha({ e, onVolver, onRegar, onApuntar, onDeshacer, onIntervalo
     if (!a.activo) return Alert.alert("Abono", "En otoño e invierno no se abona. Vuelve a tocar en marzo.", [{ text: "Vale" }], FUERA);
     if (e.planta.ultimoAbono === hoy) return Alert.alert("Abono", "Apuntado hoy.", [{ text: "Deshacer", onPress: onDeshacerAbono }, { text: "Vale" }], FUERA);
     Alert.alert("Abono", `Toca cada ${a.intervalo} días. ¿Apunto que ${nombres(e.planta.id).el} se ha abonado hoy?`, [{ text: "No", style: "cancel" }, { text: "Abonada hoy", onPress: () => onAbonar(hoy) }], FUERA);
+  };
+
+  const cuidar = (x: EstadoPlanta["cuidados"][number]) => {
+    const q = CUIDADO[x.tipo];
+    if (x.ultimo === hoy) return Alert.alert(q.nombre, "Apuntado hoy.", [{ text: "Deshacer", onPress: () => onCuidado(x.tipo, false) }, { text: "Vale" }], FUERA);
+    Alert.alert(q.nombre, `${q.como}\n\nToca ${cada(x.ritmo)}.${x.ultimo ? ` La última vez, el ${fechaLegible(x.ultimo)}.` : ""}`, [{ text: "Cerrar", style: "cancel" }, { text: "Hecho hoy", onPress: () => onCuidado(x.tipo, true) }], FUERA);
   };
 
   return (
@@ -66,6 +83,7 @@ export function Ficha({ e, onVolver, onRegar, onApuntar, onDeshacer, onIntervalo
             <Boton m={m} texto="Regar hoy" onPress={() => onRegar(e.planta.id)} fondo={c.tinta} color="#FFFFFF" style={{ flex: 1 }} />
             <Boton m={m} texto="La regué otro día" onPress={() => setEligiendo(true)} fondo="#FFFFFF" color={c.tinta} style={{ flex: 1 }} />
           </View>
+          {d !== null && d <= 0 && <Boton m={m} texto="Aún está húmeda" onPress={() => onHumeda(e.planta.id)} fondo={c.fondo} color={c.tinta} />}
 
           <View style={{ height: m.e(78), borderRadius: m.e(28), backgroundColor: "#FFFFFF", paddingLeft: m.e(20), paddingRight: m.e(14), flexDirection: "row", alignItems: "center", gap: m.e(8) }}>
             <View style={{ flex: 1 }}>
@@ -91,6 +109,18 @@ export function Ficha({ e, onVolver, onRegar, onApuntar, onDeshacer, onIntervalo
               <T k={m.k} s={16} w={700} c="#234A0B">Abono</T>
               <T k={m.k} s={25} w={900} l={1.04} c="#234A0B" style={{ marginTop: m.e(3) }}>{abono}</T>
             </Pressable>
+          </View>
+
+          <View style={{ flexDirection: "row", gap: m.e(10) }}>
+            {e.cuidados.map((x) => {
+              const q = CUIDADO[x.tipo];
+              return (
+                <Pressable key={x.tipo} onPress={() => cuidar(x)} accessibilityRole="button" style={{ flex: 1, height: m.e(112), borderRadius: m.e(28), backgroundColor: q.fondo, paddingHorizontal: m.e(14), paddingTop: m.e(15) }}>
+                  <T k={m.k} s={16} w={700} c={q.tinta} lineas={1}>{q.nombre}</T>
+                  <T k={m.k} s={22} w={900} l={1.04} c={q.tinta} style={{ marginTop: m.e(3) }}>{cuando(x.dias)}</T>
+                </Pressable>
+              );
+            })}
           </View>
 
           <View style={{ minHeight: m.e(156), borderRadius: m.e(28), backgroundColor: "#FFFFFF", paddingHorizontal: m.e(20), paddingVertical: m.e(17) }}>

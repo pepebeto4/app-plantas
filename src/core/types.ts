@@ -11,6 +11,8 @@ export type SpeciesId =
   | "sansevieria"
   | "dypsis_lutescens";
 
+export type TipoCuidado = "girar" | "limpiar" | "trasplantar";
+
 export type LightLevel = "baja" | "media" | "alta" | "muy_alta";
 
 export interface Species {
@@ -73,6 +75,10 @@ export interface Plant {
   ultimoAbono?: string; // ISO yyyy-mm-dd
   historialAbonos?: string[];
   intervaloAbono?: number; // días entre abonados (por defecto 21)
+  aplazadoHasta?: string; // ISO: con la tierra aún húmeda no toca antes de este día
+  humedades?: string[]; // días en que tocaba y la tierra seguía húmeda
+  ajuste?: number; // días de más aprendidos de esas veces
+  cuidados?: Partial<Record<TipoCuidado, string[]>>; // días en que se hizo cada uno
 }
 
 export interface WeatherDay {

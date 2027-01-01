@@ -35,6 +35,8 @@ export interface EstadoRiego {
   intervaloDias: number;
   fijo: boolean; // intervalo fijado a mano (por la especie o por la planta)
   fijoPlanta: boolean; // true si lo fijó el usuario en esta planta
+  ajuste: number; // días de más por encontrar la tierra húmeda
+  aplazado: boolean; // el próximo riego está aplazado
   proximoRiego: string | null; // yyyy-mm-dd
   diasRestantes: number | null; // negativo = atrasada
   estado: "sin_datos" | "ok" | "pronto" | "hoy" | "atrasada";
@@ -52,19 +54,23 @@ export function estadoRiego(
   const fLuz = factorLuz(ratioLuz);
   const fMaceta = FACTOR_MACETA[p.maceta ?? "mediana"];
   const fijado = p.intervaloManual ?? sp.intervaloFijo;
-  const intervalo = fijado ?? base * fClima * fLuz * fMaceta;
+  const ajuste = p.ajuste ?? 0;
+  const intervalo = (fijado ?? base * fClima * fLuz * fMaceta) + ajuste;
   const intervaloDias = Math.round(intervalo * 10) / 10;
-  const comun = { base, fClima, fLuz, fMaceta, intervaloDias, fijo: fijado !== undefined, fijoPlanta: p.intervaloManual !== undefined };
-  if (!p.ultimoRiego) return { ...comun, proximoRiego: null, diasRestantes: null, estado: "sin_datos" };
+  const comun = { base, fClima, fLuz, fMaceta, intervaloDias, fijo: fijado !== undefined, fijoPlanta: p.intervaloManual !== undefined, ajuste };
+  if (!p.ultimoRiego) return { ...comun, aplazado: false, proximoRiego: null, diasRestantes: null, estado: "sin_datos" };
 
   const ultimo = Date.parse(p.ultimoRiego + "T00:00:00Z");
   const hoyUTC = Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate());
-  const proximo = ultimo + Math.round(intervalo) * 86400000;
+  const calculado = ultimo + Math.round(intervalo) * 86400000;
+  const tope = p.aplazadoHasta && p.aplazadoHasta > p.ultimoRiego ? Date.parse(p.aplazadoHasta + "T00:00:00Z") : 0;
+  const proximo = Math.max(calculado, tope);
   const diasRestantes = Math.round((proximo - hoyUTC) / 86400000);
   const estado =
     diasRestantes < 0 ? "atrasada" : diasRestantes === 0 ? "hoy" : diasRestantes <= 1 ? "pronto" : "ok";
   return {
     ...comun,
+    aplazado: tope > calculado,
     proximoRiego: new Date(proximo).toISOString().slice(0, 10),
     diasRestantes,
     estado,

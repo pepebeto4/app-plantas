@@ -19,15 +19,15 @@ export const semanaCorta = (iso: string) => `${DIAS_CORTOS[aFechaNucleo(iso).get
 const mayus = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Nombre corto y con artículo de cada planta
-const FICHA_NOMBRE: Record<string, { corto: string; el: string; al: string }> = {
-  espatifilo: { corto: "Espatifilo", el: "el espatifilo", al: "al espatifilo" },
-  monstera: { corto: "Monstera", el: "la monstera", al: "a la monstera" },
-  poto: { corto: "Poto", el: "el poto", al: "al poto" },
-  "poto-balda": { corto: "Poto pequeño", el: "el poto pequeño", al: "al poto pequeño" },
-  areca: { corto: "Areca", el: "la areca", al: "a la areca" },
-  lengua: { corto: "Lengua", el: "la lengua", al: "a la lengua" },
+const FICHA_NOMBRE: Record<string, { corto: string; el: string; al: string; del: string }> = {
+  espatifilo: { corto: "Espatifilo", el: "el espatifilo", al: "al espatifilo", del: "del espatifilo" },
+  monstera: { corto: "Monstera", el: "la monstera", al: "a la monstera", del: "de la monstera" },
+  poto: { corto: "Poto", el: "el poto", al: "al poto", del: "del poto" },
+  "poto-balda": { corto: "Poto pequeño", el: "el poto pequeño", al: "al poto pequeño", del: "del poto pequeño" },
+  areca: { corto: "Areca", el: "la areca", al: "a la areca", del: "de la areca" },
+  lengua: { corto: "Lengua", el: "la lengua", al: "a la lengua", del: "de la lengua" },
 };
-export const nombres = (id: string) => FICHA_NOMBRE[id] ?? { corto: id, el: id, al: `a ${id}` };
+export const nombres = (id: string) => FICHA_NOMBRE[id] ?? { corto: id, el: id, al: `a ${id}`, del: `de ${id}` };
 
 const toca = (e: EstadoPlanta) => e.riego.diasRestantes !== null && e.riego.diasRestantes <= 0;
 export const intervalo = (e: EstadoPlanta) => Math.max(1, Math.round(e.riego.intervaloDias));
@@ -69,15 +69,16 @@ export function fraseAgua(e: EstadoPlanta, hoy: string): string {
   const h = distancia(ultimoRiego, hoy);
   const bebio = h <= 0 ? "Bebió hoy." : h === 1 ? "Bebió ayer." : `Bebió hace ${h} días.`;
   const a = agua(e);
-  return `${bebio} ${d < 0 ? "Tiene sed." : d === 0 ? "Ya le toca." : a >= 0.9 ? "Va llena." : a >= 0.65 ? "Le quedan tres cuartos." : a >= 0.4 ? "Va por la mitad." : a >= 0.15 ? "Le queda un cuarto." : "Está en las últimas."}`;
+  return `${bebio} ${e.riego.aplazado && d > 0 ? "Aplazada por húmeda." : d < 0 ? "Tiene sed." : d === 0 ? "Ya le toca." : a >= 0.9 ? "Va llena." : a >= 0.65 ? "Le quedan tres cuartos." : a >= 0.4 ? "Va por la mitad." : a >= 0.15 ? "Le queda un cuarto." : "Está en las últimas."}`;
 }
 
 export function porQue(e: EstadoPlanta): string {
   const r = e.riego;
+  const extra = r.ajuste ? `\n\nTierra aún húmeda varias veces: + ${r.ajuste} ${r.ajuste === 1 ? "día" : "días"}.` : "";
   const x = (n: number) => n.toFixed(2).replace(".", ",");
-  if (r.fijoPlanta) return `Lo has fijado tú. No cambia con la época, el clima ni la luz.\n\nSeñal de sed: ${e.especie.señalSed.toLowerCase()}.`;
-  if (r.fijo) return `Es fijo para esta especie. No cambia con la época, el clima ni la luz.\n\nSeñal de sed: ${e.especie.señalSed.toLowerCase()}.`;
-  return `En esta época le tocan ${r.base.toFixed(1).replace(".", ",")} días.\n\nClima de Bormujos: × ${x(r.fClima)}\nLuz que recibe: × ${x(r.fLuz)}\nTamaño de la maceta: × ${x(r.fMaceta)}\n\nSeñal de sed: ${e.especie.señalSed.toLowerCase()}.`;
+  if (r.fijoPlanta) return `Lo has fijado tú. No cambia con la época, el clima ni la luz.${extra}\n\nSeñal de sed: ${e.especie.señalSed.toLowerCase()}.`;
+  if (r.fijo) return `Es fijo para esta especie. No cambia con la época, el clima ni la luz.${extra}\n\nSeñal de sed: ${e.especie.señalSed.toLowerCase()}.`;
+  return `En esta época le tocan ${r.base.toFixed(1).replace(".", ",")} días.\n\nClima de Bormujos: × ${x(r.fClima)}\nLuz que recibe: × ${x(r.fLuz)}\nTamaño de la maceta: × ${x(r.fMaceta)}${extra}\n\nSeñal de sed: ${e.especie.señalSed.toLowerCase()}.`;
 }
 
 // ---------- calendario
@@ -184,4 +185,10 @@ export function mensajeViaje(p: PlanViaje, v: Viaje): string {
   if (p.visitas.length && libres.length) lineas.push("", `No riegues ${unir(libres.map((x) => nombres(x.id).el))}: ${libres.length > 1 ? "aguantan" : "aguanta"} hasta que vuelva.`);
   if (p.visitas.length) lineas.push("", "Despacio, hasta que salga agua por abajo.");
   return lineas.join("\n");
+}
+
+// ---------- tierra aún húmeda
+export function textoHumeda(antes: EstadoPlanta, ajusteNuevo: number, hoy: string, aplaza: number): string {
+  const vuelve = `No la riegues. Vuelve a tocar el ${diaMes(sumar(hoy, aplaza))}.`;
+  return ajusteNuevo > antes.riego.ajuste ? `${vuelve}\n\nNo es la primera vez, así que desde ahora le tocará cada ${intervalo(antes) + ajusteNuevo - antes.riego.ajuste} días.` : `${vuelve} Si se repite, alargaré su ritmo.`;
 }

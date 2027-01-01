@@ -27,7 +27,10 @@ final class AguaCapa {
         for (ClickableView vista : vistas) {
             ReadableMap datos = vista.getClickActionData();
             if (datos == null || !datos.hasKey("agua")) continue;
-            int layout = disposicion(datos.getString("agua"));
+            String nombre = datos.getString("agua");
+            int layout = disposicion(nombre);
+            // Escenas: res/layout/mov_<nombre>.xml, generadas por herramientas/widget/mov.py
+            if (layout == 0 && nombre != null) layout = context.getResources().getIdentifier("mov_" + nombre, "layout", context.getPackageName());
             if (layout == 0) return;
             RemoteViews capa = new RemoteViews(context.getPackageName(), layout);
             capa.setImageViewUri(R.id.agua_imagen, imagen);

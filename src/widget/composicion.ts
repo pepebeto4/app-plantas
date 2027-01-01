@@ -13,8 +13,8 @@ export type Texto = [number, number, number, number, number, number, string, num
 // x, y, ancho, alto, fondo, color, tamaño, texto
 export type Boton = [number, number, number, number, string, string, number, string];
 type Capa = [Texto[], Boton | null];
-// Movimiento: índice en IMAGENES_AGUA (-1 = la imagen normal), colores del agua y capas que se mecen
-export type Agua = [number, string[], string[]?];
+// Movimiento: índice en IMAGENES_AGUA (-1 = la imagen normal), colores del agua, capas que se mecen y nombre de la animación (si no es el del diseño)
+export type Agua = [number, string[], string[]?, string?];
 // diseño, clase de planta, días mínimo y máximo, índice de imagen, capas de texto posibles, agua
 export type Variante = [string, Clase, number, number, number, Capa[], Agua?];
 
@@ -34,6 +34,7 @@ export function rellenar(t: string, dias: number): string {
   const n = Math.abs(dias);
   const uno = n === 1;
   return t
+    .replace("{faltan}", n === 0 ? "Toca hoy" : uno ? "Falta 1 día" : `Faltan ${n} días`)
     .replace("{en}", `en ${n} ${uno ? "día" : "días"}`)
     .replace("{dias}", `${n} ${uno ? "día" : "días"}`)
     .replace("{tarde}", uno ? "día tarde" : "días tarde")

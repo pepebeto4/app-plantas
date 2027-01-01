@@ -12,7 +12,7 @@ export function urlOpenMeteo(loc: Location, diasPasados = 3, diasFuturos = 5) {
   ].join(",");
   return (
     `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}` +
-    `&daily=${daily}&timezone=Europe%2FMadrid&past_days=${diasPasados}&forecast_days=${diasFuturos}`
+    `&daily=${daily}&current=precipitation,weather_code&timezone=Europe%2FMadrid&past_days=${diasPasados}&forecast_days=${diasFuturos}`
   );
 }
 
@@ -30,9 +30,17 @@ export function parsearOpenMeteo(json: any): WeatherDay[] {
   }));
 }
 
+// Llueve si cae agua o el código de tiempo es de llovizna, lluvia, chubasco o tormenta (WMO)
+export function llueveAhora(json: any): boolean {
+  const a = json?.current;
+  const c = Number(a?.weather_code ?? 0);
+  return Number(a?.precipitation ?? 0) > 0 || (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
+}
+
 // fetchImpl se inyecta para poder probar sin red y usar el fetch de cada plataforma.
 export async function obtenerClima(loc: Location, fetchImpl: typeof fetch = fetch) {
   const res = await fetchImpl(urlOpenMeteo(loc));
   if (!res.ok) throw new Error(`Open-Meteo respondió ${res.status}`);
-  return parsearOpenMeteo(await res.json());
+  const json = await res.json();
+  return { dias: parsearOpenMeteo(json), lluvia: llueveAhora(json) };
 }

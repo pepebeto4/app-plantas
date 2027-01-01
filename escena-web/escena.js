@@ -1,5 +1,5 @@
 // Cuarto 3D a color. Se ejecuta dentro de la vista web de la app (el generador lo incrusta como texto).
-// Mensajes de la app -> escena: window.recibir({ momento, pared, seleccion, centro, centroPlanta })
+// Mensajes de la app -> escena: window.recibir({ momento, pared, seleccion, centro, centroPlanta, sed: { id: 0-1 }, lluvia, parado })
 // Mensajes escena -> app: { tipo: "listo" } | { tipo: "tocar", id }
 window.crearCuarto = function (canvas, op) {
   "use strict";
@@ -162,7 +162,7 @@ window.crearCuarto = function (canvas, op) {
   };
   Hojas.prototype.en = function (g) {
     var geo = GEO[this.t] || (GEO[this.t] = hojaGeo(this.t)), im = new T3.InstancedMesh(geo, hojaMat, this.l.length);
-    this.l.forEach(function (q, i) { im.setMatrixAt(i, q[0]); im.setColorAt(i, q[1]); }); im.castShadow = true; im.receiveShadow = false; im.frustumCulled = false; g.add(im);
+    this.l.forEach(function (q, i) { im.setMatrixAt(i, q[0]); im.setColorAt(i, q[1]); }); im.castShadow = true; im.receiveShadow = false; im.frustumCulled = false; im.userData.hojas = this.l; im.userData.tipo = this.t; g.add(im);
   };
   var v3 = function (x, y, z) { return new T3.Vector3(x, y, z); }, UP = v3(0, 1, 0);
   function tallo(pts, r, mat, g) { var m = new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts), 14, r, 5), mat); return add(m, g); }
@@ -206,6 +206,26 @@ window.crearCuarto = function (canvas, op) {
   var PL = { espatifilo: ["espatifilo", 1.42, 0.76, 0.3, 0.62], monstera: ["monstera", 1.78, 0.76, 0.28, 1.2], poto: ["colgante", 0.3, 1.86, 0.34, 0.3], lengua: ["lengua", 2.9, 0, 2.16, 0.85], areca: ["areca", 2.8, 0, 2.6, 1.6], "poto-balda": ["balda", 2.98, 1.645, 1.7, 0.25] };
   var grupos = {};
   Object.keys(PL).forEach(function (id) { var q = PL[id], g = new T3.Group(); g.position.set(q[1], q[2], q[3]); g.userData.id = id; FORMA[q[0]](g); (id === "poto-balda" ? walls[3].group : scene).add(g); grupos[id] = g; });
+  // Sed: cada hoja cae desde su base, se encoge un poco y amarillea. 0 = bien regada, 1 = mustia del todo
+  var CAE = { espatifilo: 0.95, monstera: 0.7, poto: 0.45, lengua: 0.34, areca: 0.6, "poto-balda": 0.75 }, SECO = col("#B9963F"), sedes = {};
+  function mustiar(id, s) {
+    var abajo = v3(0, -1, 0), nc = new T3.Color();
+    grupos[id].traverse(function (im) {
+      if (!im.userData.hojas) return;
+      im.userData.hojas.forEach(function (q, i) {
+        var x = v3(0, 0, 0), y = v3(0, 0, 0), z = v3(0, 0, 0); q[0].extractBasis(x, y, z); var lx = x.length(), ly = y.length(), lz = z.length();
+        var t = s * CAE[id] * (0.75 + (i * 7 % 5) * 0.12); y.normalize().lerp(abajo, Math.min(0.92, t)).normalize(); z.normalize(); x.crossVectors(y, z); if (x.lengthSq() < 1e-4) x.set(1, 0, 0); x.normalize(); z.crossVectors(x, y).normalize();
+        var e = 1 - s * 0.14, m = new T3.Matrix4().makeBasis(x.multiplyScalar(lx * e * (1 - s * 0.18)), y.multiplyScalar(ly * e), z.multiplyScalar(lz * e)); m.setPosition(q[0].elements[12], q[0].elements[13], q[0].elements[14]);
+        im.setMatrixAt(i, m); im.setColorAt(i, nc.copy(q[1]).lerp(SECO, s * (0.4 + (i * 3 % 4) * 0.12)));
+      });
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    });
+  }
+  // Lluvia detrás del cristal
+  var gotas = [], NG = 46, lluG = new T3.BufferGeometry(), lluP = new Float32Array(NG * 6);
+  for (i = 0; i < NG; i++) gotas.push([V.x0 + 0.03 + (i * 0.618 % 1) * (V.x1 - V.x0 - 0.06), (i * 0.377 % 1), 0.7 + (i * 0.271 % 1) * 0.6, 0.07 + (i * 0.731 % 1) * 0.07]);
+  lluG.setAttribute("position", new T3.BufferAttribute(lluP, 3)); var lluM = new T3.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }), llu = new T3.LineSegments(lluG, lluM); llu.visible = false; llu.frustumCulled = false; walls[0].group.add(llu);
+  function llover(ms) { var h = V.y1 - V.y0; gotas.forEach(function (q, k) { var p = (q[1] + ms * 0.0011 * q[2]) % 1, y = V.y1 - p * h, y2 = Math.max(V.y0, y - q[3]); lluP.set([q[0], y, -T + 0.016, q[0] - 0.012, y2, -T + 0.016], k * 6); }); lluG.attributes.position.needsUpdate = true; }
   // la hoja del suelo hasta el techo del poto
   tallo([v3(0.3, 2.46, 0.34), v3(0.3, 2.53, 0.34), v3(0.3, 2.6, 0.34)], 0.005, M.balda, scene);
 
@@ -216,10 +236,14 @@ window.crearCuarto = function (canvas, op) {
     noche: { fondo: ["#27337A", "#0D1440"], cielo: "#A9B4FF", suelo: "#7A6BD8", h: 0.62, sol: "#8FA6FF", s: 0.3, pos: [0.4, 3.6, -3.4], re: 0.12, cristal: "#3B57C9", lam: 1.75, pan: 0.9, led: 2 }
   };
   var api = {}, theta = op.giro == null ? 0.75 : op.giro, meta = theta, vel = 0, zoom = 1, zMeta = 1, centro = v3(W / 2, 1.02, D / 2), cMeta = centro.clone(), sel = null, actual = "dia";
-  api.fondo = function () { return LUZ[actual].fondo; };
+  var mojado = false, fondoAhora = null, parado = false;
+  api.fondo = function () { return fondoAhora || LUZ[actual].fondo; };
+  api.lluvia = function (v) { mojado = !!v; llu.visible = mojado; llover(0); return api.momento(actual); };
+  api.parado = function (v) { parado = !!v; sucio = true; };
+  api.sed = function (o, ya) { Object.keys(o || {}).forEach(function (id) { if (!grupos[id]) return; var q = sedes[id] || (sedes[id] = { s: 0, m: 0, n: true }); q.m = o[id]; if (q.n || ya || op.foto) { q.n = false; if (q.s !== q.m) { q.s = q.m; mustiar(id, q.s); renderer.shadowMap.needsUpdate = true; sucio = true; } } }); };
   api.momento = function (n) {
-    actual = n; var l = LUZ[n]; hemi.color = col(l.cielo); hemi.groundColor = col(l.suelo); hemi.intensity = l.h; sun.color = col(l.sol); sun.intensity = l.s; sun.position.set(l.pos[0], l.pos[1], l.pos[2]); sun.target.position.set(W / 2, 0.2, D / 2);
-    relleno.intensity = l.re; M.cristal.color = col(l.cristal); lampara.intensity = l.lam; pantalla.intensity = l.pan; led.intensity = l.led; M.bombilla.color = col(l.lam > 0.3 ? "#FFC27A" : "#FFE7CC"); renderer.shadowMap.needsUpdate = true; sucio = true; return l.fondo;
+    actual = n; var l = LUZ[n], ll = mojado ? { dia: ["#9DB9C8", 0.3, ["#8FB9C4", "#D5E3D0"]], tarde: ["#B79AA0", 0.35, ["#C79A86", "#B9788A"]], noche: ["#2A3F8E", 0.6, l.fondo] }[n] : null; hemi.color = col(l.cielo); hemi.groundColor = col(l.suelo); hemi.intensity = l.h; sun.color = col(l.sol); sun.intensity = l.s * (ll ? ll[1] : 1); sun.position.set(l.pos[0], l.pos[1], l.pos[2]); sun.target.position.set(W / 2, 0.2, D / 2);
+    relleno.intensity = l.re; M.cristal.color = col(ll ? ll[0] : l.cristal); lluM.color = col(n === "noche" ? "#9FB4FF" : "#FFFFFF"); lampara.intensity = l.lam; pantalla.intensity = l.pan; led.intensity = l.led; M.bombilla.color = col(l.lam > 0.3 ? "#FFC27A" : "#FFE7CC"); renderer.shadowMap.needsUpdate = true; sucio = true; fondoAhora = ll ? ll[2] : l.fondo; return fondoAhora;
   };
   api.pared = function (c) { M.pared.color = col(c); sucio = true; };
   api.girar = function (t) { var d = t - theta; meta = theta + Math.atan2(Math.sin(d), Math.cos(d)); vel = 0; if (op.foto) theta = t; };
@@ -237,7 +261,7 @@ window.crearCuarto = function (canvas, op) {
   if (op.foto) return api;
 
   // ---- dedos y bucle
-  var dedo = false, lx = 0, lt = 0, mov = 0, vivo = true, pausa = matchMedia("(prefers-reduced-motion: reduce)");
+  var cuadro = 0, dedo = false, lx = 0, lt = 0, mov = 0, vivo = true, pausa = matchMedia("(prefers-reduced-motion: reduce)");
   canvas.style.touchAction = "none";
   canvas.addEventListener("pointerdown", function (e) { dedo = true; lx = e.clientX; lt = performance.now(); mov = 0; vel = 0; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} });
   canvas.addEventListener("pointermove", function (e) { if (!dedo) return; var dx = e.clientX - lx, n = performance.now(); mov += Math.abs(dx); theta -= dx * 0.01; meta = theta; vel = -dx * 0.01 / Math.max(1, n - lt) * 16; lx = e.clientX; lt = n; });
@@ -249,10 +273,14 @@ window.crearCuarto = function (canvas, op) {
   });
   function bucle() {
     if (!vivo) return;
+    if (parado) { setTimeout(bucle, 250); return; } // hay otra pantalla encima
     var k = pausa.matches ? 1 : 0.1;
     if (canvas.clientWidth && Math.abs(canvas.width - Math.floor(canvas.clientWidth * renderer.getPixelRatio())) + Math.abs(canvas.height - Math.floor(canvas.clientHeight * renderer.getPixelRatio())) > 2) tam();
     if (!dedo) { if (Math.abs(vel) > 0.0005) { theta += vel; meta = theta; vel *= 0.93; } else { vel = 0; theta += (meta - theta) * k; } }
     zoom += (zMeta - zoom) * k; f += (fMeta - f) * k; centro.lerp(cMeta, k);
+    // Al regar, las hojas se levantan poco a poco
+    Object.keys(sedes).forEach(function (id) { var q = sedes[id]; if (q.s === q.m) return; q.s = pausa.matches || Math.abs(q.m - q.s) < 0.006 ? q.m : q.s + (q.m - q.s) * 0.035; mustiar(id, q.s); if (q.s === q.m || ++cuadro % 5 === 0) renderer.shadowMap.needsUpdate = true; sucio = true; });
+    if (mojado && walls[0].group.visible && !pausa.matches) { llover(performance.now()); sucio = true; }
     // Quieto no se vuelve a pintar: el móvil descansa
     if (sucio || dedo || vel || Math.abs(meta - theta) > 0.0004 || Math.abs(zMeta - zoom) > 0.0008 || Math.abs(fMeta - f) > 0.0004 || centro.distanceTo(cMeta) > 0.0008) { sucio = false; api.pintar(); }
     requestAnimationFrame(bucle);
@@ -276,9 +304,11 @@ window.crearCuarto = function (canvas, op) {
     }
     cuarto.centros(d.centro, d.centroPlanta);
     if (d.momento !== antes.momento) lienzo.style.background = "linear-gradient(" + cuarto.momento(d.momento).join(",") + ")";
+    if (!!d.lluvia !== !!antes.lluvia) lienzo.style.background = "linear-gradient(" + cuarto.lluvia(d.lluvia).join(",") + ")";
+    cuarto.sed(d.sed); cuarto.parado(d.parado);
     if (d.pared !== antes.pared) cuarto.pared(d.pared);
     if (d.seleccion !== (antes.seleccion || null)) { cuarto.planta(d.seleccion || null); if (d.seleccion) cuarto.girar(GIRO[d.seleccion]); }
-    antes = { momento: d.momento, pared: d.pared, seleccion: d.seleccion || null };
+    antes = { lluvia: d.lluvia, momento: d.momento, pared: d.pared, seleccion: d.seleccion || null };
   };
   enviar({ tipo: "listo" });
 })();

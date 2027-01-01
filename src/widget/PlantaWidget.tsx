@@ -27,7 +27,7 @@ export function crearWidget(sel: Seleccion, info: { width: number; height: numbe
   return (
     <FlexWidget
       clickAction="OPEN_APP"
-      clickActionData={agua ? { agua: c.diseno, aguaColores: agua[1].join(","), aguaCapas: (agua[2] ?? []).join(",") } : undefined}
+      clickActionData={agua ? { agua: agua[3] ?? c.diseno, aguaColores: agua[1].join(","), aguaCapas: (agua[2] ?? []).join(",") } : undefined}
       accessibilityLabel={c.descripcion}
       style={{ width: "match_parent", height: "match_parent", alignItems: "center", justifyContent: "center" }}
     >

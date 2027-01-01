@@ -14,9 +14,10 @@ interface Props {
   onRegada: () => void; // se llena: apunta el riego de hoy
   onDeshacer: () => void;
   onCerrar: () => void;
+  onHumeda: () => void; // tocaba, pero la tierra sigue mojada
 }
 
-export function Regar({ e, onRegada, onDeshacer, onCerrar }: Props) {
+export function Regar({ e, onRegada, onDeshacer, onCerrar, onHumeda }: Props) {
   const m = useMedidas();
   const c = colorDe(e.planta.id);
   const [hecho, setHecho] = useState(false);
@@ -93,6 +94,12 @@ export function Regar({ e, onRegada, onDeshacer, onCerrar }: Props) {
         <T k={m.k} s={44} w={900} l={1} c={tinta} style={{ letterSpacing: -0.9 * m.k }}>{hecho ? "Bebida.\nGracias." : `Dale de beber\n${nombres(e.planta.id).al}.`}</T>
         <T k={m.k} s={19} w={600} l={1.2} c={tinta} style={{ marginTop: m.e(10) }}>{hecho ? `Vuelve a tocarle el ${diaMes(sumar(isoLocal(), intervalo(e)))}.` : "Mantén pulsado hasta que se llene."}</T>
       </View>
+
+      {!hecho && e.riego.diasRestantes !== null && e.riego.diasRestantes <= 0 && (
+        <Pressable onPress={onHumeda} accessibilityRole="button" style={({ pressed }) => ({ position: "absolute", left: m.e(84), right: m.e(84), bottom: m.e(124 + m.abajo), height: m.e(50), borderRadius: m.e(25), backgroundColor: "rgba(255,255,255,0.28)", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+          <T k={m.k} s={18} w={800} c="#FFFFFF">Aún está húmeda</T>
+        </Pressable>
+      )}
 
       {hecho && <Pressable onPress={onCerrar} accessibilityRole="button" accessibilityLabel="Cerrar" style={StyleSheet.absoluteFill} />}
       <Pressable

@@ -29,6 +29,7 @@ export async function guardarPlantas(plantas: Plant[]): Promise<void> {
 export interface ClimaGuardado {
   dias: WeatherDay[];
   obtenido: string; // ISO con hora
+  lluvia?: boolean; // si llovía en ese momento
 }
 
 export async function cargarClimaGuardado(): Promise<ClimaGuardado | null> {
@@ -53,6 +54,8 @@ export function registrarRiego(plantas: Plant[], id: string, fecha: string): Pla
   });
 }
 
+export const cambiarPlanta = (plantas: Plant[], id: string, f: (p: Plant) => Plant): Plant[] => plantas.map((p) => (p.id === id ? f(p) : p));
+
 export function deshacerUltimoRiego(plantas: Plant[], id: string): Plant[] {
   return plantas.map((p) => {
     if (p.id !== id || p.historialRiegos.length === 0) return p;
@@ -74,7 +77,7 @@ export function deshacerRiego(plantas: Plant[], id: string, fecha: string): Plan
 export function fijarIntervalo(plantas: Plant[], id: string, dias: number | undefined): Plant[] {
   return plantas.map((p) => {
     if (p.id !== id) return p;
-    const { intervaloManual: _ignorado, ...resto } = p;
+    const { intervaloManual: _ignorado, ajuste: _aprendido, ...resto } = p; // fijarlo a mano borra lo aprendido
     return dias === undefined ? resto : { ...resto, intervaloManual: Math.min(60, Math.max(1, Math.round(dias))) };
   });
 }
