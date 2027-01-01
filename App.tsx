@@ -1,7 +1,7 @@
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as Notifications from "expo-notifications";
-import { Alert, AppState, BackHandler, Linking, Platform, StyleSheet, View } from "react-native";
+import { AppState, BackHandler, Linking, Platform, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { calcularEstados } from "./src/calculo";
 import { UBICACION } from "./src/core/datos-iniciales";
@@ -27,6 +27,7 @@ import { climaActual, type EstadoClima } from "./src/data/clima";
 import { elegirCopia, guardarCopia } from "./src/data/copia";
 import { isoLocal } from "./src/fechas";
 import { diaMes, sumar, textoHumeda } from "./src/resumen";
+import { avisar, Avisos } from "./src/ui/Aviso";
 import { Calendario } from "./src/ui/Calendario";
 import { Cuarto, type Momento } from "./src/ui/Cuarto";
 import type { Seccion } from "./src/ui/estilo";
@@ -145,14 +146,16 @@ export default function App() {
     const nueva = marcarHumeda(e.planta, isoLocal());
     actualizar((p) => cambiarPlanta(p, id, () => nueva));
     setRegando(null);
-    Alert.alert("Aún está húmeda", textoHumeda(e, nueva.ajuste ?? 0, isoLocal(), APLAZA), [
-      { text: "Deshacer", onPress: () => actualizar((p) => cambiarPlanta(p, id, () => e.planta)) },
-      { text: "Vale" },
-    ], { cancelable: true });
+    avisar({
+      titulo: "Aún está húmeda",
+      texto: textoHumeda(e, nueva.ajuste ?? 0, isoLocal(), APLAZA),
+      planta: id,
+      opciones: [{ texto: "Vale" }, { texto: "Deshacer", onPress: () => actualizar((p) => cambiarPlanta(p, id, () => e.planta)) }],
+    });
   };
 
   const copia = () => {
-    const falla = (que: string) => () => Alert.alert("Copia de seguridad", que);
+    const falla = (que: string) => () => avisar({ titulo: "No ha podido ser", texto: que });
     const recuperar = async () => {
       const c = await elegirCopia();
       if (!c || !plantas) return;
@@ -162,16 +165,29 @@ export default function App() {
         ajustar(x.ajustes);
       };
       const n = c.plantas.reduce((s, p) => s + p.historialRiegos.length, 0);
-      Alert.alert("Recuperar la copia", `Es del ${diaMes(c.fecha)} y tiene ${n} ${n === 1 ? "riego" : "riegos"}. Sustituye lo que hay ahora.`, [
-        { text: "No", style: "cancel" },
-        { text: "Recuperar", onPress: () => { poner(c); Alert.alert("Copia recuperada", "Todo está como el día en que la guardaste.", [{ text: "Deshacer", onPress: () => poner(antes) }, { text: "Vale" }], { cancelable: true }); } },
-      ], { cancelable: true });
+      avisar({
+        titulo: "Recuperar la copia",
+        texto: `Es del ${diaMes(c.fecha)} y tiene ${n} ${n === 1 ? "riego" : "riegos"}. Sustituye lo que hay ahora.`,
+        opciones: [
+          {
+            texto: "Recuperar",
+            onPress: () => {
+              poner(c);
+              avisar({ titulo: "Copia recuperada", texto: "Todo está como el día en que la guardaste.", opciones: [{ texto: "Vale" }, { texto: "Deshacer", onPress: () => poner(antes) }] });
+            },
+          },
+          { texto: "Dejarlo como está" },
+        ],
+      });
     };
-    Alert.alert("Copia de seguridad", "Un archivo con los riegos, los abonos, los cuidados y los ajustes. Guárdalo en Drive o envíatelo.", [
-      { text: "Cerrar", style: "cancel" },
-      { text: "Recuperar", onPress: () => { recuperar().catch(falla("Ese archivo no es una copia de Plantas.")); } },
-      { text: "Guardar copia", onPress: () => { if (plantas) guardarCopia(plantas, ajustes).catch(falla("No se ha podido crear el archivo.")); } },
-    ], { cancelable: true });
+    avisar({
+      titulo: "Copia de seguridad",
+      texto: "Un archivo con los riegos, los abonos, los cuidados y los ajustes. Guárdalo en Drive o envíatelo.",
+      opciones: [
+        { texto: "Guardar copia", onPress: () => { if (plantas) guardarCopia(plantas, ajustes).catch(falla("No se ha podido crear el archivo.")); } },
+        { texto: "Recuperar una", onPress: () => { recuperar().catch(falla("Ese archivo no es una copia de Plantas.")); } },
+      ],
+    });
   };
 
   const actual = estados.find((e) => e.planta.id === abierta);
@@ -183,15 +199,17 @@ export default function App() {
     setPendienteAtajo(false);
     const toca = estados.find((e) => e.riego.estado === "atrasada" || e.riego.estado === "hoy");
     if (!toca) {
-      Alert.alert("Nada que regar", "Ninguna planta toca hoy ni va atrasada.");
+      avisar({ titulo: "Nada que regar", texto: "Ninguna planta toca hoy ni va atrasada." });
       return;
     }
     const id = toca.planta.id;
     actualizar((p) => registrarRiego(p, id, isoLocal()));
-    Alert.alert(`Regada: ${toca.planta.nombre}`, "Anotado hoy.", [
-      { text: "Deshacer", style: "cancel", onPress: () => actualizar((p) => deshacerUltimoRiego(p, id)) },
-      { text: "Vale" },
-    ]);
+    avisar({
+      titulo: "Regada",
+      texto: `${toca.planta.nombre}, apuntado hoy.`,
+      planta: id,
+      opciones: [{ texto: "Vale" }, { texto: "Deshacer", onPress: () => actualizar((p) => deshacerUltimoRiego(p, id)) }],
+    });
   }, [pendienteAtajo, plantas, cargando, estados, actualizar]);
 
   const oscura = !enRiego && !actual && !viajando && (seccion !== "cuarto" || (momento === "noche" && !seleccion));
@@ -244,7 +262,7 @@ export default function App() {
               onAbonar={(fecha) => actualizar((p) => registrarAbono(p, actual.planta.id, fecha))}
               onDeshacerAbono={() => actualizar((p) => deshacerUltimoAbono(p, actual.planta.id))}
               onHumeda={humeda}
-              onCuidado={(tipo, hecho) => actualizar((p) => cambiarPlanta(p, actual.planta.id, (q) => (hecho ? apuntarCuidado : borrarCuidado)(q, tipo, isoLocal())))}
+              onCuidado={(tipo, fecha, hecho) => actualizar((p) => cambiarPlanta(p, actual.planta.id, (q) => (hecho ? apuntarCuidado : borrarCuidado)(q, tipo, fecha)))}
             />
           ) : viajando ? (
             <Viaje estados={estados} viaje={viaje} onViaje={(v) => ajustar({ viaje: v })} />
@@ -255,6 +273,7 @@ export default function App() {
           )}
         </View>
       )}
+      <Avisos />
     </SafeAreaProvider>
   );
 }

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { aFechaNucleo } from "../fechas";
 import { MESES, otroMes, sumar } from "../resumen";
+import { useAtras } from "./Aviso";
 import { Boton, BotonRedondo, T, useMedidas } from "./estilo";
 
 interface Props {
@@ -18,6 +19,7 @@ interface Props {
 
 export function ElegirFechas({ titulo, hoy, pasado, tramo, fondo, tinta, onCerrar, onElegir }: Props) {
   const m = useMedidas();
+  useAtras(true, onCerrar);
   const [mes, setMes] = useState((tramo?.ida ?? hoy).slice(0, 7));
   const [ida, setIda] = useState<string | null>(tramo?.ida ?? null);
   const [vuelta, setVuelta] = useState<string | null>(tramo?.vuelta ?? null);

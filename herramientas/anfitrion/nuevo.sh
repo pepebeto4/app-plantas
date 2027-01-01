@@ -37,6 +37,7 @@ adb shell am force-stop $P; sleep 2; sed -i 's/"lluvia":true/"lluvia":false/' /t
 abrir 25; toca "Espatifilo," 12; toca "Regar ya" 5; foto 03_regar; adb shell input tap 555 1964; sleep 5; foto 04_humeda; # las olas no paran: se toca por posición
  dato plantas.v1 > $S/p1.json; sleep 30; toca Vale 4; foto 05_tras
 toca Ficha 4; foto 06_ficha; adb shell input swipe 500 1800 500 900 400; sleep 3; foto 07_cuidados; toca Girar 4; foto 08_girar; toca "Hecho hoy" 4; foto 09_girada; dato plantas.v1 > $S/p2.json
+toca Limpiar 4; adb shell input keyevent 4; sleep 3; foto 09b_atras; toca Limpiar 4; toca "Otro día" 4; foto 09c_fecha; adb shell input keyevent 4; sleep 3; foto 09d_atras; toca Limpiar 4; toca "Otro día" 4; toca 1 4; foto 09e_puesta; dato plantas.v1 > $S/p2b.json
 adb shell input keyevent 4; sleep 3; adb shell input keyevent 4; sleep 3
 toca Riegos 4; adb shell input swipe 500 1900 500 600 400; sleep 3; foto 10_copia; toca "Copia de seguridad" 4; foto 11_menu; toca "Guardar copia" 8; foto 12_guardar; adb shell "run-as $P ls cache 2>/dev/null; ls /data/data/$P/cache" > $S/cache.txt; adb pull /data/data/$P/cache/plantas-2027-01-01.json $S/copia.json
 adb shell input keyevent 4; sleep 4
@@ -45,7 +46,7 @@ import json
 c=json.load(open('salida/copia.json'));[p.update(historialRiegos=['2026-12-30']) for p in c['plantas']];c['ajustes']['pared']=3;json.dump(c,open('/tmp/plantas.json','w'))
 PY
 adb push /tmp/plantas.json /sdcard/Download/plantas.json; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/plantas.json >/dev/null
-toca "Copia de seguridad" 4; toca Recuperar 8; foto 13_elegir; toca plantas.json 6; foto 14_confirmar; toca Recuperar 5; foto 15_recuperada; dato plantas.v1 > $S/p3.json; dato ajustes.v1 > $S/a3.json; toca Vale 3; toca Cuarto 8; foto 16_cuarto
+toca "Copia de seguridad" 4; toca "Recuperar una" 8; foto 13_elegir; toca plantas.json 6; foto 14_confirmar; toca Recuperar 5; foto 15_recuperada; dato plantas.v1 > $S/p3.json; dato ajustes.v1 > $S/a3.json; toca Vale 3; toca Cuarto 8; foto 16_cuarto
 estado() { # nombre, hora, planta, días, salto
   adb shell date -u @$2 >/dev/null
   python3 herramientas/anfitrion/datos.py $3 $4 $2 > /tmp/e.sql
