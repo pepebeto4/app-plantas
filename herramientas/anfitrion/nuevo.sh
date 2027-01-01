@@ -35,7 +35,7 @@ toca "Espatifilo," 12; foto 02_sed
 # Con lluvia la escena no para y uiautomator no puede leer la pantalla: se sigue sin ella
 adb shell am force-stop $P; sleep 2; sed -i 's/"lluvia":true/"lluvia":false/' /tmp/e.sql; adb push /tmp/e.sql /data/local/tmp/e.sql >/dev/null; adb shell "sqlite3 $DB < /data/local/tmp/e.sql; chown \$(stat -c %u:%g /data/data/$P) $DB*"
 abrir 25; toca "Espatifilo," 12; toca "Regar ya" 5; foto 03_regar; adb shell input tap 555 1964; sleep 5; foto 04_humeda; # las olas no paran: se toca por posición
- dato plantas.v1 > $S/p1.json; toca Vale 4; foto 05_tras
+ dato plantas.v1 > $S/p1.json; sleep 30; toca Vale 4; foto 05_tras
 toca Ficha 4; foto 06_ficha; adb shell input swipe 500 1800 500 900 400; sleep 3; foto 07_cuidados; toca Girar 4; foto 08_girar; toca "Hecho hoy" 4; foto 09_girada; dato plantas.v1 > $S/p2.json
 adb shell input keyevent 4; sleep 3; adb shell input keyevent 4; sleep 3
 toca Riegos 4; adb shell input swipe 500 1900 500 600 400; sleep 3; foto 10_copia; toca "Copia de seguridad" 4; foto 11_menu; toca "Guardar copia" 8; foto 12_guardar; adb shell "run-as $P ls cache 2>/dev/null; ls /data/data/$P/cache" > $S/cache.txt; adb pull /data/data/$P/cache/plantas-2027-01-01.json $S/copia.json

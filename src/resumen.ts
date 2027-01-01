@@ -69,7 +69,7 @@ export function fraseAgua(e: EstadoPlanta, hoy: string): string {
   const h = distancia(ultimoRiego, hoy);
   const bebio = h <= 0 ? "Bebió hoy." : h === 1 ? "Bebió ayer." : `Bebió hace ${h} días.`;
   const a = agua(e);
-  return `${bebio} ${e.riego.aplazado && d > 0 ? "Aplazada por húmeda." : d < 0 ? "Tiene sed." : d === 0 ? "Ya le toca." : a >= 0.9 ? "Va llena." : a >= 0.65 ? "Le quedan tres cuartos." : a >= 0.4 ? "Va por la mitad." : a >= 0.15 ? "Le queda un cuarto." : "Está en las últimas."}`;
+  return `${bebio} ${e.riego.aplazado && d > 0 ? "Aplazado: tierra húmeda." : d < 0 ? "Tiene sed." : d === 0 ? "Ya le toca." : a >= 0.9 ? "Va llena." : a >= 0.65 ? "Le quedan tres cuartos." : a >= 0.4 ? "Va por la mitad." : a >= 0.15 ? "Le queda un cuarto." : "Está en las últimas."}`;
 }
 
 export function porQue(e: EstadoPlanta): string {
@@ -189,6 +189,6 @@ export function mensajeViaje(p: PlanViaje, v: Viaje): string {
 
 // ---------- tierra aún húmeda
 export function textoHumeda(antes: EstadoPlanta, ajusteNuevo: number, hoy: string, aplaza: number): string {
-  const vuelve = `No la riegues. Vuelve a tocar el ${diaMes(sumar(hoy, aplaza))}.`;
+  const vuelve = `Espera un poco. Vuelve a tocar el ${diaMes(sumar(hoy, aplaza))}.`;
   return ajusteNuevo > antes.riego.ajuste ? `${vuelve}\n\nNo es la primera vez, así que desde ahora le tocará cada ${intervalo(antes) + ajusteNuevo - antes.riego.ajuste} días.` : `${vuelve} Si se repite, alargaré su ritmo.`;
 }
