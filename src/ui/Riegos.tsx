@@ -40,6 +40,8 @@ export function Riegos({ estados, onRegar, onFicha, onIr, onCopia }: Props) {
           <Boton m={m} texto="Copia de seguridad" onPress={onCopia} fondo="#1C5A4F" color="#FFFFFF" style={{ marginTop: m.e(2), marginBottom: m.e(10) }} />
         </View>
       </ScrollView>
+      {/* Al desplazar, el titular no se mezcla con la barra de estado */}
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: m.e(m.arriba + 24), backgroundColor: "#0F3D35" }} />
       <Nav m={m} activa="riegos" color="#FFFFFF" onIr={onIr} />
     </View>
   );
