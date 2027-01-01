@@ -31,7 +31,10 @@ sed -i 's/2026-12-26","ultimoRiego/2026-12-26","ultimoRiego/' /tmp/e.sql
 adb push /tmp/e.sql /data/local/tmp/e.sql >/dev/null
 adb shell "sqlite3 $DB < /data/local/tmp/e.sql; chown \$(stat -c %u:%g /data/data/$P) $DB*"
 abrir 30; foto 01_lluvia
-toca "Espatifilo," 12; foto 02_sed; toca "Regar ya" 5; foto 03_regar; toca "Aún está húmeda" 5; foto 04_humeda; dato plantas.v1 > $S/p1.json; toca Vale 4; foto 05_tras
+toca "Espatifilo," 12; foto 02_sed
+# Con lluvia la escena no para y uiautomator no puede leer la pantalla: se sigue sin ella
+adb shell am force-stop $P; sleep 2; sed -i 's/"lluvia":true/"lluvia":false/' /tmp/e.sql; adb push /tmp/e.sql /data/local/tmp/e.sql >/dev/null; adb shell "sqlite3 $DB < /data/local/tmp/e.sql; chown \$(stat -c %u:%g /data/data/$P) $DB*"
+abrir 25; toca "Espatifilo," 12; toca "Regar ya" 5; foto 03_regar; toca "Aún está húmeda" 5; foto 04_humeda; dato plantas.v1 > $S/p1.json; toca Vale 4; foto 05_tras
 toca Ficha 4; foto 06_ficha; adb shell input swipe 500 1800 500 900 400; sleep 3; foto 07_cuidados; toca Girar 4; foto 08_girar; toca "Hecho hoy" 4; foto 09_girada; dato plantas.v1 > $S/p2.json
 adb shell input keyevent 4; sleep 3; adb shell input keyevent 4; sleep 3
 toca Riegos 4; adb shell input swipe 500 1900 500 600 400; sleep 3; foto 10_copia; toca "Copia de seguridad" 4; foto 11_menu; toca "Guardar copia" 8; foto 12_guardar; adb shell "run-as $P ls cache 2>/dev/null; ls /data/data/$P/cache" > $S/cache.txt; adb pull /data/data/$P/cache/plantas-2027-01-01.json $S/copia.json
@@ -54,7 +57,9 @@ estado() { # nombre, hora, planta, días, salto
   adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE --eia appWidgetIds $ID -n $P/$P.widget.PlantaRiego >/dev/null
   sleep 12; adb exec-out screencap -p > $S/w_$1.png; sleep 0.7; adb exec-out screencap -p > $S/w_$1_b.png
 }
+if [ -z "$SOLO_APP" ]; then
 adb shell am force-stop $P; adb shell am start -W -n prueba.anfitrion/.Anfitrion; sleep 45
 while read -r n h q d s <&3; do estado $n $h $q $d $s; done 3< herramientas/anfitrion/plan3.txt
+fi
 adb logcat -d | grep -E "ReactNativeJS|AndroidRuntime.*Exception|FATAL|RemoteViews|VectorDrawable" | tail -100 > $S/registro.txt
 exit 0
